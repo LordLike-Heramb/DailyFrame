@@ -1,0 +1,7 @@
+DailyFrame is a React Native / Expo / TypeScript project.
+No Python runtime or pip dependency is required by the mobile application.
+
+This file is intentionally informational. Do not add Python packages here.
+If a future developer-only Python utility is introduced, isolate its dependencies
+in a separate tools/<tool-name>/requirements.txt and document why it is needed.
+Canonical product requirements: docs/PRD.md

@@ -1,0 +1,98 @@
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+
+import { initializeDatabase } from './database/client';
+import { CollectionRepository } from './database/repositories/CollectionRepository';
+import { PhotoRepository } from './database/repositories/PhotoRepository';
+import { PhotoImportService } from './media/PhotoImportService';
+import { PhotoStorage } from './media/PhotoStorage';
+import { ReconciliationService, type ReconciliationReport } from './media/ReconciliationService';
+
+export interface PersistenceContextValue {
+  readonly isReady: boolean;
+  readonly initError: string | null;
+  readonly reconciliationReport: ReconciliationReport | null;
+  readonly collectionRepo: CollectionRepository;
+  readonly photoRepo: PhotoRepository;
+  readonly photoStorage: PhotoStorage;
+  readonly photoImportService: PhotoImportService;
+}
+
+const PersistenceContext = createContext<PersistenceContextValue | null>(null);
+
+export function PersistenceProvider({ children }: { children: ReactNode }) {
+  const [value, setValue] = useState<PersistenceContextValue | null>(null);
+  const [initError, setInitError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function bootstrap() {
+      try {
+        const db = await initializeDatabase();
+        const collectionRepo = new CollectionRepository(db);
+        const photoRepo = new PhotoRepository(db);
+        const photoStorage = new PhotoStorage();
+        const photoImportService = new PhotoImportService(db, photoRepo, photoStorage);
+        const reconciliationService = new ReconciliationService(photoRepo, photoStorage);
+
+        if (cancelled) return;
+
+        const baseValue: PersistenceContextValue = {
+          isReady: true,
+          initError: null,
+          reconciliationReport: null,
+          collectionRepo,
+          photoRepo,
+          photoStorage,
+          photoImportService,
+        };
+        setValue(baseValue);
+
+        // Run reconciliation asynchronously so it does not block initial UI render
+        const report = await reconciliationService.reconcile();
+        if (!cancelled) {
+          setValue({ ...baseValue, reconciliationReport: report });
+        }
+      } catch (error) {
+        if (!cancelled) {
+          setInitError(error instanceof Error ? error.message : 'Failed to initialize storage');
+        }
+      }
+    }
+
+    void bootstrap();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  if (initError && !value) {
+    // Still render children; screens can check initError via fallback or we can provide a minimal context
+  }
+
+  return (
+    <PersistenceContext.Provider
+      value={
+        value ?? {
+          isReady: false,
+          initError,
+          reconciliationReport: null,
+          collectionRepo: null as unknown as CollectionRepository,
+          photoRepo: null as unknown as PhotoRepository,
+          photoStorage: null as unknown as PhotoStorage,
+          photoImportService: null as unknown as PhotoImportService,
+        }
+      }
+    >
+      {children}
+    </PersistenceContext.Provider>
+  );
+}
+
+export function usePersistence(): PersistenceContextValue {
+  const ctx = useContext(PersistenceContext);
+  if (!ctx) {
+    throw new Error('usePersistence must be used within a PersistenceProvider');
+  }
+  return ctx;
+}

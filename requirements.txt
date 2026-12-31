@@ -1,0 +1,4 @@
+# DailyFrame mobile application has no Python runtime dependencies.
+# This repository is React Native / Expo / TypeScript.
+# Do not install Python packages for the app.
+# Optional developer-only Python tools must have their own isolated requirements file.
