@@ -22,6 +22,7 @@ export interface VideoTimelinePhotoSegment {
   readonly dateLabel: string | null;
   readonly startMs: number;
   readonly durationMs: number;
+  readonly scaleMode: 'cover' | 'contain';
   readonly transitionIn: TransitionConfig;
   readonly kenBurns: KenBurnsMotion | null;
 }
@@ -44,6 +45,7 @@ export interface VideoTimelineManifest {
   readonly height: number;
   readonly fps: 30;
   readonly quality: VideoQuality;
+  readonly backgroundColor: string;
   readonly totalDurationMs: number;
   readonly segments: readonly VideoTimelineSegment[];
   readonly music: {

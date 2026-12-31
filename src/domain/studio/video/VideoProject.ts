@@ -30,6 +30,13 @@ export interface MusicConfig {
   readonly volume: number; // 0 to 1
 }
 
+export interface TitleCardConfig {
+  readonly openingTitle: string;
+  readonly openingSubtitle: string | null;
+  readonly closingMessage: string;
+  readonly durationMs: number;
+}
+
 export interface VideoConfig {
   readonly aspectRatio: VideoAspectRatio;
   readonly resolution: VideoResolution;
@@ -39,6 +46,7 @@ export interface VideoConfig {
   readonly kenBurnsEnabled: boolean;
   readonly showDateLabels: boolean;
   readonly showTitleCards: boolean;
+  readonly titleCards?: TitleCardConfig;
   readonly music: MusicConfig;
 }
 
@@ -108,6 +116,16 @@ export function validateVideoConfig(config: VideoConfig): VideoConfig {
     kenBurnsEnabled: config.kenBurnsEnabled,
     showDateLabels: config.showDateLabels,
     showTitleCards: config.showTitleCards,
+    ...(config.titleCards
+      ? {
+          titleCards: {
+            openingTitle: config.titleCards.openingTitle.trim() || 'Memory Video',
+            openingSubtitle: config.titleCards.openingSubtitle?.trim() || null,
+            closingMessage: config.titleCards.closingMessage.trim() || 'DailyFrame',
+            durationMs: Math.round(clamp(config.titleCards.durationMs, 500, 10000)),
+          },
+        }
+      : {}),
     music: {
       trackId: config.music.trackId,
       volume: clamp(config.music.volume, 0, 1),

@@ -68,6 +68,7 @@ export function buildTimelineManifest(input: TimelineBuildInput): VideoTimelineM
       height,
       fps: 30,
       quality: config.quality,
+      backgroundColor: '#000000',
       totalDurationMs: 0,
       segments: [],
       music: {
@@ -79,11 +80,14 @@ export function buildTimelineManifest(input: TimelineBuildInput): VideoTimelineM
   }
 
   if (config.showTitleCards) {
-    const titleDurationMs = 2000;
+    const titleDurationMs = config.titleCards?.durationMs ?? 2000;
     segments.push({
       kind: 'titleCard',
-      title: input.project.name,
-      subtitle: `${resolvedItems.length} ${resolvedItems.length === 1 ? 'memory' : 'memories'}`,
+      title: config.titleCards?.openingTitle ?? input.project.name,
+      subtitle:
+        config.titleCards?.openingSubtitle !== undefined
+          ? config.titleCards.openingSubtitle
+          : `${resolvedItems.length} ${resolvedItems.length === 1 ? 'memory' : 'memories'}`,
       startMs: cursorMs,
       durationMs: titleDurationMs,
       transitionIn: { type: 'fade', durationMs: 400 },
@@ -117,6 +121,7 @@ export function buildTimelineManifest(input: TimelineBuildInput): VideoTimelineM
       dateLabel: config.showDateLabels ? photo.assignedLocalDate : null,
       startMs: cursorMs,
       durationMs,
+      scaleMode: 'cover',
       transitionIn: {
         type: transitionDurationMs > 0 ? config.transition.type : 'none',
         durationMs: transitionDurationMs,
@@ -128,10 +133,10 @@ export function buildTimelineManifest(input: TimelineBuildInput): VideoTimelineM
   }
 
   if (config.showTitleCards && activeItems.length > 0) {
-    const closingDurationMs = 1500;
+    const closingDurationMs = config.titleCards?.durationMs ?? 1500;
     segments.push({
       kind: 'titleCard',
-      title: 'DailyFrame',
+      title: config.titleCards?.closingMessage ?? 'DailyFrame',
       subtitle: input.project.name,
       startMs: cursorMs,
       durationMs: closingDurationMs,
@@ -147,6 +152,7 @@ export function buildTimelineManifest(input: TimelineBuildInput): VideoTimelineM
     height,
     fps: 30,
     quality: config.quality,
+    backgroundColor: '#000000',
     totalDurationMs: cursorMs,
     segments,
     music: {

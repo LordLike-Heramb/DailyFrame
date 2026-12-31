@@ -1,15 +1,17 @@
-import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { usePersistence } from '@/data/PersistenceProvider';
 import { ScreenContainer } from '@/design-system/components/ScreenContainer';
 import { useThemeTokens } from '@/design-system/hooks/useThemeTokens';
+import type { Collection } from '@/domain/entities/Collection';
 import {
   DEFAULT_VIDEO_CONFIG,
+  type TransitionType,
   type VideoAspectRatio,
   type VideoProjectType,
-  type VideoQuality,
+  type VideoResolution,
   type VideoSourceScope,
 } from '@/domain/studio/video/VideoProject';
 import {
@@ -18,22 +20,39 @@ import {
 } from '@/domain/studio/video/VideoSelectionEngine';
 
 const ASPECT_RATIOS: readonly VideoAspectRatio[] = ['9:16', '16:9', '1:1'];
-const QUALITIES: readonly VideoQuality[] = ['standard', 'high'];
+const RESOLUTIONS: readonly VideoResolution[] = ['720p', '1080p'];
+const TRANSITIONS: readonly TransitionType[] = ['none', 'fade', 'cross-dissolve'];
 
 export default function VideoStudioScreen() {
   const router = useRouter();
-  const { collectionRepo, photoRepo, videoProjectRepo } = usePersistence();
+  const { mode } = useLocalSearchParams<{ mode?: string }>();
+  const { isReady, collectionRepo, photoRepo, videoProjectRepo } = usePersistence();
   const { colors, radius, space, typography } = useThemeTokens();
 
   const [name, setName] = useState('My Memory Video');
-  const [projectType, setProjectType] = useState<VideoProjectType>('chronological');
+  const [projectType, setProjectType] = useState<VideoProjectType>(
+    mode === 'highlight' ? 'highlight' : 'chronological',
+  );
+  const [collections, setCollections] = useState<Collection[]>([]);
+  const [selectedCollectionId, setSelectedCollectionId] = useState<string | null>(null);
   const [aspectRatio, setAspectRatio] = useState<VideoAspectRatio>('9:16');
-  const [quality, setQuality] = useState<VideoQuality>('high');
+  const [resolution, setResolution] = useState<VideoResolution>('1080p');
   const [durationSec, setDurationSec] = useState(2.5);
+  const [transitionType, setTransitionType] = useState<TransitionType>('cross-dissolve');
+  const [highlightCount, setHighlightCount] = useState(12);
+  const [openingTitle, setOpeningTitle] = useState('My Memory Video');
+  const [closingMessage, setClosingMessage] = useState('DailyFrame');
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [isCreating, setIsCreating] = useState(false);
 
-  const handleCreateChronological = async () => {
+  useEffect(() => {
+    if (!isReady) {
+      return;
+    }
+    void collectionRepo.listActive().then(setCollections);
+  }, [isReady, collectionRepo]);
+
+  const handleCreateProject = async () => {
     if (isCreating) {
       return;
     }
@@ -42,16 +61,20 @@ export default function VideoStudioScreen() {
     setStatusMessage(null);
 
     try {
-      const scope: VideoSourceScope = { kind: 'all' };
-      const collections = await collectionRepo.listActive();
-      const photoLists = await Promise.all(
-        collections.map((c) => photoRepo.listByCollection(c.id)),
-      );
+      const targetCollection = collections.find((c) => c.id === selectedCollectionId);
+      const scope: VideoSourceScope = targetCollection
+        ? { kind: 'collection', collectionId: targetCollection.id }
+        : { kind: 'all' };
+
+      const photoLists = targetCollection
+        ? [await photoRepo.listByCollection(targetCollection.id)]
+        : await Promise.all(collections.map((c) => photoRepo.listByCollection(c.id)));
+
       const allPhotos = photoLists.flat();
       const filtered = filterPhotosByScope(allPhotos, scope);
       const ordered =
         projectType === 'highlight'
-          ? selectHighlightPhotos(filtered, { targetCount: 12 })
+          ? selectHighlightPhotos(filtered, { targetCount: highlightCount })
           : filtered;
 
       if (ordered.length === 0) {
@@ -68,8 +91,19 @@ export default function VideoStudioScreen() {
         config: {
           ...DEFAULT_VIDEO_CONFIG,
           aspectRatio,
-          quality,
+          resolution,
+          quality: resolution === '1080p' ? 'high' : 'standard',
           defaultPhotoDurationMs: durationMs,
+          transition: {
+            type: transitionType,
+            durationMs: transitionType === 'none' ? 0 : 500,
+          },
+          titleCards: {
+            openingTitle: openingTitle.trim() || name.trim() || 'Memory Video',
+            openingSubtitle: null,
+            closingMessage: closingMessage.trim() || 'DailyFrame',
+            durationMs: 2000,
+          },
         },
       });
 
@@ -81,7 +115,7 @@ export default function VideoStudioScreen() {
         })),
       );
 
-      setStatusMessage(`Created "${project.name}" with ${ordered.length} photos.`);
+      router.replace(`/studio/video/${project.id}`);
     } catch (error) {
       setStatusMessage(error instanceof Error ? error.message : 'Failed to create video project.');
     } finally {
@@ -95,7 +129,7 @@ export default function VideoStudioScreen() {
         <View style={{ gap: space[1] }}>
           <Text style={[typography.display, { color: colors.textPrimary }]}>Memory Video</Text>
           <Text style={[typography.body, { color: colors.textSecondary }]}>
-            Create a chronological video from your local photos.
+            Configure your local video project and review the timeline.
           </Text>
         </View>
 
@@ -103,7 +137,10 @@ export default function VideoStudioScreen() {
           <Text style={[typography.caption, { color: colors.textSecondary }]}>Project Name</Text>
           <TextInput
             value={name}
-            onChangeText={setName}
+            onChangeText={(text) => {
+              setName(text);
+              setOpeningTitle(text);
+            }}
             placeholder="My Memory Video"
             placeholderTextColor={colors.textSecondary}
             style={[
@@ -123,12 +160,12 @@ export default function VideoStudioScreen() {
         <View style={{ gap: space[2] }}>
           <Text style={[typography.caption, { color: colors.textSecondary }]}>Mode</Text>
           <View style={styles.row}>
-            {(['chronological', 'highlight'] as const).map((mode) => {
-              const selected = projectType === mode;
+            {(['chronological', 'highlight'] as const).map((m) => {
+              const selected = projectType === m;
               return (
                 <Pressable
-                  key={mode}
-                  onPress={() => setProjectType(mode)}
+                  key={m}
+                  onPress={() => setProjectType(m)}
                   style={[
                     styles.chip,
                     {
@@ -144,13 +181,103 @@ export default function VideoStudioScreen() {
                       { color: selected ? '#FFFFFF' : colors.textPrimary },
                     ]}
                   >
-                    {mode === 'chronological' ? 'Full Chronological' : 'Auto Highlights'}
+                    {m === 'chronological' ? 'Full Chronological' : 'Auto Highlights'}
                   </Text>
                 </Pressable>
               );
             })}
           </View>
         </View>
+
+        <View style={{ gap: space[2] }}>
+          <Text style={[typography.caption, { color: colors.textSecondary }]}>Source</Text>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+            <View style={styles.row}>
+              <Pressable
+                onPress={() => setSelectedCollectionId(null)}
+                style={[
+                  styles.chip,
+                  {
+                    backgroundColor: selectedCollectionId === null ? colors.accent : colors.surface,
+                    borderColor: selectedCollectionId === null ? colors.accent : colors.border,
+                    borderRadius: radius.control,
+                  },
+                ]}
+              >
+                <Text
+                  style={[
+                    typography.button,
+                    { color: selectedCollectionId === null ? '#FFFFFF' : colors.textPrimary },
+                  ]}
+                >
+                  All Photos
+                </Text>
+              </Pressable>
+              {collections.map((col) => {
+                const selected = selectedCollectionId === col.id;
+                return (
+                  <Pressable
+                    key={col.id}
+                    onPress={() => setSelectedCollectionId(col.id)}
+                    style={[
+                      styles.chip,
+                      {
+                        backgroundColor: selected ? colors.accent : colors.surface,
+                        borderColor: selected ? colors.accent : colors.border,
+                        borderRadius: radius.control,
+                      },
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        typography.button,
+                        { color: selected ? '#FFFFFF' : colors.textPrimary },
+                      ]}
+                    >
+                      {col.name}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          </ScrollView>
+        </View>
+
+        {projectType === 'highlight' ? (
+          <View style={{ gap: space[2] }}>
+            <Text style={[typography.caption, { color: colors.textSecondary }]}>
+              Max Highlight Photos: {highlightCount}
+            </Text>
+            <View style={styles.row}>
+              {[12, 20, 30].map((count) => {
+                const selected = highlightCount === count;
+                return (
+                  <Pressable
+                    key={count}
+                    onPress={() => setHighlightCount(count)}
+                    style={[
+                      styles.chip,
+                      {
+                        backgroundColor: selected ? colors.accent : colors.surface,
+                        borderColor: selected ? colors.accent : colors.border,
+                        borderRadius: radius.control,
+                      },
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        typography.button,
+                        { color: selected ? '#FFFFFF' : colors.textPrimary },
+                      ]}
+                    >
+                      {count} photos
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          </View>
+        ) : null}
 
         <View style={{ gap: space[2] }}>
           <Text style={[typography.caption, { color: colors.textSecondary }]}>Aspect Ratio</Text>
@@ -185,14 +312,14 @@ export default function VideoStudioScreen() {
         </View>
 
         <View style={{ gap: space[2] }}>
-          <Text style={[typography.caption, { color: colors.textSecondary }]}>Quality</Text>
+          <Text style={[typography.caption, { color: colors.textSecondary }]}>Resolution</Text>
           <View style={styles.row}>
-            {QUALITIES.map((q) => {
-              const selected = quality === q;
+            {RESOLUTIONS.map((res) => {
+              const selected = resolution === res;
               return (
                 <Pressable
-                  key={q}
-                  onPress={() => setQuality(q)}
+                  key={res}
+                  onPress={() => setResolution(res)}
                   style={[
                     styles.chip,
                     {
@@ -208,7 +335,7 @@ export default function VideoStudioScreen() {
                       { color: selected ? '#FFFFFF' : colors.textPrimary },
                     ]}
                   >
-                    {q === 'high' ? 'High (1080p)' : 'Standard'}
+                    {res}
                   </Text>
                 </Pressable>
               );
@@ -250,12 +377,65 @@ export default function VideoStudioScreen() {
           </View>
         </View>
 
+        <View style={{ gap: space[2] }}>
+          <Text style={[typography.caption, { color: colors.textSecondary }]}>Transition</Text>
+          <View style={styles.row}>
+            {TRANSITIONS.map((t) => {
+              const selected = transitionType === t;
+              return (
+                <Pressable
+                  key={t}
+                  onPress={() => setTransitionType(t)}
+                  style={[
+                    styles.chip,
+                    {
+                      backgroundColor: selected ? colors.accent : colors.surface,
+                      borderColor: selected ? colors.accent : colors.border,
+                      borderRadius: radius.control,
+                    },
+                  ]}
+                >
+                  <Text
+                    style={[
+                      typography.button,
+                      { color: selected ? '#FFFFFF' : colors.textPrimary },
+                    ]}
+                  >
+                    {t}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        </View>
+
+        <View style={{ gap: space[2] }}>
+          <Text style={[typography.caption, { color: colors.textSecondary }]}>Closing Message</Text>
+          <TextInput
+            value={closingMessage}
+            onChangeText={setClosingMessage}
+            placeholder="DailyFrame"
+            placeholderTextColor={colors.textSecondary}
+            style={[
+              styles.input,
+              {
+                color: colors.textPrimary,
+                backgroundColor: colors.surface,
+                borderColor: colors.border,
+                borderRadius: radius.control,
+                paddingHorizontal: space[3],
+                paddingVertical: space[2],
+              },
+            ]}
+          />
+        </View>
+
         {statusMessage ? (
           <Text style={[typography.body, { color: colors.textSecondary }]}>{statusMessage}</Text>
         ) : null}
 
         <Pressable
-          onPress={handleCreateChronological}
+          onPress={handleCreateProject}
           disabled={isCreating}
           style={[
             styles.button,
@@ -267,7 +447,7 @@ export default function VideoStudioScreen() {
           ]}
         >
           <Text style={[typography.button, { color: '#FFFFFF' }]}>
-            {isCreating ? 'Creating...' : 'Create Chronological Project'}
+            {isCreating ? 'Creating...' : 'Create & Review Timeline'}
           </Text>
         </Pressable>
 
@@ -297,6 +477,7 @@ const styles = StyleSheet.create({
   },
   row: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: 8,
   },
   chip: {

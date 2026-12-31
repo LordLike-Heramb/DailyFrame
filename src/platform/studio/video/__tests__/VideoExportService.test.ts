@@ -13,6 +13,7 @@ const SAMPLE_MANIFEST: VideoTimelineManifest = {
   height: 1920,
   fps: 30,
   quality: 'high',
+  backgroundColor: '#000000',
   totalDurationMs: 2500,
   segments: [
     {
