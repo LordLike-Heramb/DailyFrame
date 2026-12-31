@@ -1,8 +1,13 @@
 import type { DatabaseExecutor } from '../types';
 import { initialSchemaMigration, type Migration } from './001_initial_schema';
 import { collectionDescriptionMigration } from './002_collection_description';
+import { collectionAlbumTypeMigration } from './003_collection_album_type';
 
-const MIGRATIONS: readonly Migration[] = [initialSchemaMigration, collectionDescriptionMigration];
+const MIGRATIONS: readonly Migration[] = [
+  initialSchemaMigration,
+  collectionDescriptionMigration,
+  collectionAlbumTypeMigration,
+];
 
 export async function runMigrations(
   db: DatabaseExecutor,

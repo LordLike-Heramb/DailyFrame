@@ -11,7 +11,7 @@ export const initialSchemaMigration: Migration = {
     CREATE TABLE IF NOT EXISTS collections (
       id TEXT PRIMARY KEY NOT NULL,
       name TEXT NOT NULL,
-      collection_type TEXT NOT NULL CHECK (collection_type IN ('album', 'monthly', 'yearly', 'custom')),
+      collection_type TEXT NOT NULL CHECK (collection_type IN ('monthly', 'yearly', 'custom')),
       start_date TEXT,
       end_date TEXT,
       timezone_id TEXT NOT NULL,

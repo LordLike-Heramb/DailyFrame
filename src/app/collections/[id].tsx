@@ -8,6 +8,7 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
+  Switch,
   Text,
   TextInput,
   View,
@@ -22,6 +23,7 @@ import type { MediaAsset, Photo } from '@/domain/entities/Photo';
 import { asCollectionId } from '@/domain/value-objects/Id';
 import { parseLocalDate, todayInTimezone } from '@/domain/value-objects/LocalDate';
 import { pickGalleryPhotos, type PickedGalleryPhoto } from '@/platform/media/GalleryPicker';
+import { ReminderScheduler } from '@/platform/notifications/ReminderScheduler';
 
 interface PhotoWithUri {
   readonly photo: Photo;
@@ -42,6 +44,8 @@ export default function CollectionDetailScreen() {
   const [editVisible, setEditVisible] = useState(false);
   const [editName, setEditName] = useState('');
   const [editDescription, setEditDescription] = useState('');
+  const [reminderEnabled, setReminderEnabled] = useState(false);
+  const [reminderTime, setReminderTime] = useState('20:00');
 
   const [pendingPicks, setPendingPicks] = useState<PickedGalleryPhoto[]>([]);
   const [assignedDateInput, setAssignedDateInput] = useState('');
@@ -65,6 +69,8 @@ export default function CollectionDetailScreen() {
       setCollection(col);
       setEditName(col.name);
       setEditDescription(col.description ?? '');
+      setReminderEnabled(col.reminderEnabled);
+      setReminderTime(col.reminderLocalTime ?? '20:00');
       setAssignedDateInput(todayInTimezone(col.timezoneId));
 
       const rawPhotos = await photoRepo.listByCollection(collectionId);
@@ -101,6 +107,38 @@ export default function CollectionDetailScreen() {
     }
     return Array.from(groups.entries()).sort(([a], [b]) => (a < b ? 1 : a > b ? -1 : 0));
   }, [photos]);
+
+  async function handleSaveReminder(nextEnabled: boolean, nextTime: string) {
+    if (!collection) return;
+    const scheduler = new ReminderScheduler();
+    const outcome = await scheduler.syncCollectionReminder({
+      collectionId: collection.id,
+      collectionName: collection.name,
+      enabled: nextEnabled,
+      localTime: nextTime,
+    });
+
+    if (outcome.status === 'permission_denied') {
+      Alert.alert(
+        'Permission denied',
+        'Notification permission is required to schedule daily reminders.',
+      );
+      setReminderEnabled(false);
+      return;
+    }
+    if (outcome.status === 'invalid_time') {
+      Alert.alert('Invalid time', 'Please enter a valid 24-hour time (HH:MM).');
+      return;
+    }
+
+    const updated = await collectionRepo.updateReminder(
+      collection.id,
+      nextEnabled,
+      nextEnabled ? nextTime : null,
+    );
+    setCollection(updated);
+    setReminderEnabled(updated.reminderEnabled);
+  }
 
   async function handleSaveEdit() {
     if (!collection) return;
@@ -235,6 +273,66 @@ export default function CollectionDetailScreen() {
                 {collection.collectionType} · {photos.length}{' '}
                 {photos.length === 1 ? 'photo' : 'photos'} · {collection.timezoneId}
               </Text>
+            </View>
+
+            <View
+              style={[
+                styles.pendingBox,
+                {
+                  backgroundColor: colors.surface,
+                  borderColor: colors.border,
+                  borderRadius: radius.card,
+                  padding: space[3],
+                  gap: space[2],
+                },
+              ]}
+            >
+              <View style={styles.topBar}>
+                <Text style={[typography.bodySmall, { color: colors.textPrimary }]}>
+                  Daily reminder
+                </Text>
+                <Switch
+                  value={reminderEnabled}
+                  onValueChange={(val) => void handleSaveReminder(val, reminderTime)}
+                />
+              </View>
+              {reminderEnabled ? (
+                <View style={[styles.importRow, { gap: space[2] }]}>
+                  <TextInput
+                    value={reminderTime}
+                    onChangeText={setReminderTime}
+                    placeholder="20:00"
+                    placeholderTextColor={colors.textSecondary}
+                    style={[
+                      styles.input,
+                      typography.bodySmall,
+                      {
+                        flex: 1,
+                        color: colors.textPrimary,
+                        borderColor: colors.border,
+                        borderRadius: radius.control,
+                        padding: space[2],
+                      },
+                    ]}
+                  />
+                  <Pressable
+                    onPress={() => void handleSaveReminder(true, reminderTime)}
+                    style={[
+                      styles.actionButton,
+                      {
+                        backgroundColor: colors.surfaceMuted,
+                        borderRadius: radius.control,
+                        minHeight: touchTarget.min,
+                        paddingHorizontal: space[3],
+                      },
+                    ]}
+                  >
+                    <Text style={[typography.caption, { color: colors.textPrimary }]}>
+                      Save Time
+                    </Text>
+                  </Pressable>
+                </View>
+              ) : null}
             </View>
 
             <View style={[styles.importRow, { gap: space[2] }]}>

@@ -28,14 +28,14 @@ Statuses: `TODO`, `IN_PROGRESS`, `BLOCKED`, `DONE`. Change status only with evid
 - [ ] DF-023 VisionCamera V5 capture adapter spike.
 - [ ] DF-024 Rear/front camera switching and permissions.
 - [ ] DF-025 Thumbnail generation and bounded image loading.
-- [ ] DF-026 Month calendar and day detail.
-- [ ] DF-027 Year overview and missed-day indicators.
+- [x] DF-026 Month calendar and day detail. (`DONE`: `src/app/(tabs)/calendar.tsx` + `calendarUtils.ts`)
+- [x] DF-027 Year overview and missed-day indicators. (`DONE`: Year view in `src/app/(tabs)/calendar.tsx`)
 - [ ] DF-028 Ordinary albums and album membership.
-- [ ] DF-029 Statistics and streak policy.
+- [x] DF-029 Statistics and streak policy. (`DONE`: `src/domain/calendar/statistics.ts`)
 
 ## P1 — Local utility
-- [ ] DF-030 Daily local reminders per collection.
-- [ ] DF-031 Reminder templates and notification actions.
+- [x] DF-030 Daily local reminders per collection. (`DONE`: `ReminderScheduler.ts` + `CollectionRepository.updateReminder`)
+- [x] DF-031 Reminder templates and notification actions. (`DONE`: `reminderMessages.ts` + notification tap routing in `_layout.tsx`)
 - [ ] DF-032 Appearance/theme settings.
 - [ ] DF-033 Optional app lock spike.
 

@@ -175,6 +175,29 @@ export class CollectionRepository {
     return updated;
   }
 
+  async updateReminder(
+    id: CollectionId,
+    reminderEnabled: boolean,
+    reminderLocalTime: string | null,
+  ): Promise<Collection> {
+    const existing = await this.findById(id);
+    if (!existing) {
+      throw new PersistenceError('NOT_FOUND', `Collection ${id} not found`);
+    }
+
+    const now = new Date().toISOString();
+    await this.db.runAsync(
+      'UPDATE collections SET reminder_enabled = ?, reminder_local_time = ?, updated_at = ? WHERE id = ?;',
+      [reminderEnabled ? 1 : 0, reminderLocalTime, now, id],
+    );
+
+    const updated = await this.findById(id);
+    if (!updated) {
+      throw new PersistenceError('STORAGE_ERROR', `Failed to read back collection ${id}`);
+    }
+    return updated;
+  }
+
   async deleteById(id: CollectionId): Promise<void> {
     await this.db.runAsync('DELETE FROM collections WHERE id = ?;', [id]);
   }
