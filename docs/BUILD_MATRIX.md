@@ -20,7 +20,7 @@ Fill this file with verified values when the scaffold is created. Do not guess v
 | Xcode | TBD | iOS build environment (macOS required) |
 | iOS deployment target | TBD | Must satisfy selected native libraries |
 | CocoaPods | TBD | Lock/record CI version |
-| VisionCamera | Not installed | Deferred per foundation constraints (V5 only) |
+| VisionCamera | ^5.2.5 | VisionCamera V5 (Nitro-based); `android.permission.CAMERA` & `NSCameraUsageDescription` configured in `app.json`; requires dev build (not Expo Go) |
 | Skia | Not installed | Deferred per foundation constraints |
 
 Update this file after every native toolchain change. CI should use these versions.

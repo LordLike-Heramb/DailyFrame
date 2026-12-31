@@ -100,22 +100,40 @@ export default function CollectionsScreen() {
               Private, offline-first photo journals
             </Text>
           </View>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Create new collection"
-            onPress={() => setModalVisible(true)}
-            style={[
-              styles.primaryButton,
-              {
-                backgroundColor: colors.accent,
-                borderRadius: radius.control,
-                minHeight: touchTarget.min,
-                paddingHorizontal: space[4],
-              },
-            ]}
-          >
-            <Text style={[typography.button, { color: colors.accentContrast }]}>New</Text>
-          </Pressable>
+          <View style={{ flexDirection: 'row', gap: space[2] }}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Open camera"
+              onPress={() => router.push('/camera')}
+              style={[
+                styles.primaryButton,
+                {
+                  backgroundColor: colors.surfaceMuted,
+                  borderRadius: radius.control,
+                  minHeight: touchTarget.min,
+                  paddingHorizontal: space[3],
+                },
+              ]}
+            >
+              <Text style={[typography.button, { color: colors.textPrimary }]}>Camera</Text>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Create new collection"
+              onPress={() => setModalVisible(true)}
+              style={[
+                styles.primaryButton,
+                {
+                  backgroundColor: colors.accent,
+                  borderRadius: radius.control,
+                  minHeight: touchTarget.min,
+                  paddingHorizontal: space[4],
+                },
+              ]}
+            >
+              <Text style={[typography.button, { color: colors.accentContrast }]}>New</Text>
+            </Pressable>
+          </View>
         </View>
 
         {initError || error ? (

@@ -32,6 +32,7 @@ export default function RootLayout() {
           }}
         >
           <Stack.Screen name="(tabs)" />
+          <Stack.Screen name="camera" />
           <Stack.Screen name="collections/[id]" />
           <Stack.Screen name="photos/[id]" />
         </Stack>

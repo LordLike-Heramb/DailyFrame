@@ -6,6 +6,8 @@ import { PhotoRepository } from './database/repositories/PhotoRepository';
 import { PhotoImportService } from './media/PhotoImportService';
 import { PhotoStorage } from './media/PhotoStorage';
 import { ReconciliationService, type ReconciliationReport } from './media/ReconciliationService';
+import { CollageProjectRepository } from './studio/CollageProjectRepository';
+import { EditProjectRepository } from './studio/EditProjectRepository';
 
 export interface PersistenceContextValue {
   readonly isReady: boolean;
@@ -15,6 +17,8 @@ export interface PersistenceContextValue {
   readonly photoRepo: PhotoRepository;
   readonly photoStorage: PhotoStorage;
   readonly photoImportService: PhotoImportService;
+  readonly editProjectRepo: EditProjectRepository;
+  readonly collageProjectRepo: CollageProjectRepository;
 }
 
 const PersistenceContext = createContext<PersistenceContextValue | null>(null);
@@ -34,6 +38,8 @@ export function PersistenceProvider({ children }: { children: ReactNode }) {
         const photoStorage = new PhotoStorage();
         const photoImportService = new PhotoImportService(db, photoRepo, photoStorage);
         const reconciliationService = new ReconciliationService(photoRepo, photoStorage);
+        const editProjectRepo = new EditProjectRepository(db);
+        const collageProjectRepo = new CollageProjectRepository(db);
 
         if (cancelled) return;
 
@@ -45,6 +51,8 @@ export function PersistenceProvider({ children }: { children: ReactNode }) {
           photoRepo,
           photoStorage,
           photoImportService,
+          editProjectRepo,
+          collageProjectRepo,
         };
         setValue(baseValue);
 
@@ -81,6 +89,8 @@ export function PersistenceProvider({ children }: { children: ReactNode }) {
           photoRepo: null as unknown as PhotoRepository,
           photoStorage: null as unknown as PhotoStorage,
           photoImportService: null as unknown as PhotoImportService,
+          editProjectRepo: null as unknown as EditProjectRepository,
+          collageProjectRepo: null as unknown as CollageProjectRepository,
         }
       }
     >

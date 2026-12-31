@@ -25,8 +25,8 @@ Statuses: `TODO`, `IN_PROGRESS`, `BLOCKED`, `DONE`. Change status only with evid
 - [x] DF-020 Collection home cards and empty states. (`DONE`: `src/app/(tabs)/index.tsx`)
 - [x] DF-021 Collection create/edit/archive/delete flows. (`DONE`: `CollectionRepository` + Collections Home & Detail screens)
 - [x] DF-022 Gallery import with date assignment. (`DONE`: `GalleryPicker` + `PhotoImportService` + Collection Detail import flow)
-- [ ] DF-023 VisionCamera V5 capture adapter spike.
-- [ ] DF-024 Rear/front camera switching and permissions.
+- [ ] DF-023 VisionCamera V5 capture adapter spike. (`IN_PROGRESS`: `react-native-vision-camera` ^5.2.5, `VisionCameraAdapter`, `CameraService`, `CapturePersistenceService`, and `src/app/camera.tsx` implemented and unit-tested; physical-device verification pending)
+- [ ] DF-024 Rear/front camera switching and permissions. (`IN_PROGRESS`: `CameraPermissionHandler`, `CameraProvider`, and `CameraControls` implemented and unit-tested; physical-device verification pending)
 - [ ] DF-025 Thumbnail generation and bounded image loading.
 - [x] DF-026 Month calendar and day detail. (`DONE`: `src/app/(tabs)/calendar.tsx` + `calendarUtils.ts`)
 - [x] DF-027 Year overview and missed-day indicators. (`DONE`: Year view in `src/app/(tabs)/calendar.tsx`)

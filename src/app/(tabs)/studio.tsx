@@ -1,11 +1,12 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { useRouter } from 'expo-router';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { PlaceholderState } from '@/design-system/components/PlaceholderState';
 import { ScreenContainer } from '@/design-system/components/ScreenContainer';
 import { useThemeTokens } from '@/design-system/hooks/useThemeTokens';
 
 export default function StudioScreen() {
-  const { colors, space, typography } = useThemeTokens();
+  const router = useRouter();
+  const { colors, radius, space, typography } = useThemeTokens();
 
   return (
     <ScreenContainer>
@@ -13,14 +14,39 @@ export default function StudioScreen() {
         <View style={{ gap: space[1] }}>
           <Text style={[typography.display, { color: colors.textPrimary }]}>Studio</Text>
           <Text style={[typography.body, { color: colors.textSecondary }]}>
-            Non-destructive collages and local memory videos.
+            Non-destructive photo editing and local collages.
           </Text>
         </View>
-        <PlaceholderState
-          badge="Foundation"
-          title="Creative tools pending"
-          description="Skia collage editing and native Media3/AVFoundation video export will be added after core data integrity."
-        />
+
+        <View
+          style={[
+            styles.card,
+            {
+              backgroundColor: colors.surface,
+              borderColor: colors.border,
+              borderRadius: radius.card,
+              padding: space[4],
+              gap: space[3],
+            },
+          ]}
+        >
+          <Text style={[typography.heading1, { color: colors.textPrimary }]}>Collage Maker</Text>
+          <Text style={[typography.body, { color: colors.textSecondary }]}>
+            Combine multiple photos into a custom grid with borders, spacing, and local export.
+          </Text>
+          <Pressable
+            onPress={() => router.push('/studio/collage')}
+            style={[
+              styles.button,
+              {
+                backgroundColor: colors.accent,
+                borderRadius: radius.control,
+              },
+            ]}
+          >
+            <Text style={[typography.button, { color: '#FFFFFF' }]}>Create Collage</Text>
+          </Pressable>
+        </View>
       </View>
     </ScreenContainer>
   );
@@ -30,4 +56,12 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
   },
+  card: {
+    borderWidth: 1,
+  },
+  button: {
+    alignItems: 'center',
+    paddingVertical: 12,
+  },
 });
+
