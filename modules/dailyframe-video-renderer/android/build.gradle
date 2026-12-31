@@ -6,7 +6,7 @@ version = '1.0.0'
 
 android {
   namespace 'com.dailyframe.videorenderer'
-  compileSdkVersion 35
+  compileSdkVersion 37
 
   defaultConfig {
     minSdkVersion 24
