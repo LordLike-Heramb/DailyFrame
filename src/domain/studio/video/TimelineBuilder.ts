@@ -54,12 +54,36 @@ export function buildTimelineManifest(input: TimelineBuildInput): VideoTimelineM
   const segments: VideoTimelineSegment[] = [];
   let cursorMs = 0;
 
+  const resolvedItems = activeItems.filter((item) => {
+    const photo = input.photosById.get(item.photoId);
+    const sourceUri = input.sourceUrisByPhotoId.get(item.photoId);
+    return Boolean(photo && sourceUri);
+  });
+
+  if (resolvedItems.length === 0) {
+    return {
+      version: TIMELINE_MANIFEST_VERSION,
+      projectId: input.project.id,
+      width,
+      height,
+      fps: 30,
+      quality: config.quality,
+      totalDurationMs: 0,
+      segments: [],
+      music: {
+        trackId: config.music.trackId,
+        audioUri: input.musicAudioUri ?? null,
+        volume: config.music.volume,
+      },
+    };
+  }
+
   if (config.showTitleCards) {
     const titleDurationMs = 2000;
     segments.push({
       kind: 'titleCard',
       title: input.project.name,
-      subtitle: `${activeItems.length} ${activeItems.length === 1 ? 'memory' : 'memories'}`,
+      subtitle: `${resolvedItems.length} ${resolvedItems.length === 1 ? 'memory' : 'memories'}`,
       startMs: cursorMs,
       durationMs: titleDurationMs,
       transitionIn: { type: 'fade', durationMs: 400 },
@@ -67,8 +91,8 @@ export function buildTimelineManifest(input: TimelineBuildInput): VideoTimelineM
     cursorMs += titleDurationMs;
   }
 
-  for (let i = 0; i < activeItems.length; i++) {
-    const item = activeItems[i];
+  for (let i = 0; i < resolvedItems.length; i++) {
+    const item = resolvedItems[i];
     if (!item) {
       continue;
     }
@@ -78,7 +102,10 @@ export function buildTimelineManifest(input: TimelineBuildInput): VideoTimelineM
       continue;
     }
 
-    const durationMs = item.durationMs > 0 ? item.durationMs : config.defaultPhotoDurationMs;
+    const durationMs =
+      Number.isFinite(item.durationMs) && item.durationMs >= 500
+        ? Math.min(15000, Math.round(item.durationMs))
+        : config.defaultPhotoDurationMs;
     const transitionDurationMs =
       i === 0 && !config.showTitleCards ? 0 : config.transition.durationMs;
 

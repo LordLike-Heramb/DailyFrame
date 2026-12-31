@@ -47,6 +47,8 @@ function makeMocks() {
 
   const fs: VideoExportFileSystem = {
     ensureDirectory: jest.fn(async () => undefined),
+    exists: jest.fn(async () => true),
+    getFileSize: jest.fn(async () => 1024000),
     moveFile: jest.fn(async () => undefined),
     deleteFileIfExists: jest.fn(async () => undefined),
   };
@@ -154,5 +156,65 @@ describe('VideoExportService', () => {
       exportProgress: 0,
       lastError: 'Disk full',
     });
+  });
+
+  it('deletes moved final file if database registration fails', async () => {
+    const { photoRepo, videoProjectRepo, fs } = makeMocks();
+    (photoRepo.createMediaAsset as jest.Mock).mockRejectedValueOnce(new Error('DB write failed'));
+
+    const renderer: VideoRendererAdapter = {
+      engineName: 'mock-renderer',
+      isSupported: async () => true,
+      render: async (_manifest, outputPath) => ({
+        outputUri: outputPath,
+        durationMs: 2500,
+        byteSize: 1024000,
+        width: 1080,
+        height: 1920,
+      }),
+    };
+
+    const service = new VideoExportService(
+      photoRepo,
+      videoProjectRepo,
+      renderer,
+      fs,
+      'file:///doc',
+    );
+
+    await expect(service.exportVideo(SAMPLE_MANIFEST, () => undefined)).rejects.toThrow(
+      'DB write failed',
+    );
+
+    expect(fs.deleteFileIfExists).toHaveBeenCalledTimes(2);
+  });
+
+  it('rejects sharing when exported file is missing or empty', async () => {
+    const { photoRepo, videoProjectRepo, fs } = makeMocks();
+    (fs.exists as jest.Mock).mockResolvedValueOnce(false);
+
+    const renderer: VideoRendererAdapter = {
+      engineName: 'mock-renderer',
+      isSupported: async () => true,
+      render: async (_manifest, outputPath) => ({
+        outputUri: outputPath,
+        durationMs: 2500,
+        byteSize: 1024000,
+        width: 1080,
+        height: 1920,
+      }),
+    };
+
+    const service = new VideoExportService(
+      photoRepo,
+      videoProjectRepo,
+      renderer,
+      fs,
+      'file:///doc',
+    );
+
+    await expect(service.shareVideo('file:///doc/media/videos/missing.mp4')).rejects.toThrow(
+      'Cannot share video: exported file is missing or empty',
+    );
   });
 });

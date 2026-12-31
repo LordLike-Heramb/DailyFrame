@@ -114,4 +114,71 @@ describe('VideoSelectionEngine & TimelineBuilder', () => {
     expect(manifest.segments[2]?.kind).toBe('titleCard');
     expect(manifest.totalDurationMs).toBe(6000);
   });
+
+  it('returns empty manifest when no active items resolve', () => {
+    const project: VideoProject = {
+      id: 'vp-empty',
+      name: 'Empty',
+      projectType: 'chronological',
+      sourceScope: { kind: 'all' },
+      config: DEFAULT_VIDEO_CONFIG,
+      status: 'draft',
+      exportProgress: 0,
+      exportedAssetId: null,
+      lastError: null,
+      createdAt: '2026-01-20T00:00:00.000Z',
+      updatedAt: '2026-01-20T00:00:00.000Z',
+    };
+
+    const manifest = buildTimelineManifest({
+      project,
+      items: [],
+      photosById: new Map(),
+      sourceUrisByPhotoId: new Map(),
+    });
+
+    expect(manifest.segments).toHaveLength(0);
+    expect(manifest.totalDurationMs).toBe(0);
+  });
+
+  it('falls back to defaultPhotoDurationMs when item duration is invalid', () => {
+    const project: VideoProject = {
+      id: 'vp-invalid',
+      name: 'Invalid Duration',
+      projectType: 'chronological',
+      sourceScope: { kind: 'all' },
+      config: { ...DEFAULT_VIDEO_CONFIG, showTitleCards: false, defaultPhotoDurationMs: 3000 },
+      status: 'draft',
+      exportProgress: 0,
+      exportedAssetId: null,
+      lastError: null,
+      createdAt: '2026-01-20T00:00:00.000Z',
+      updatedAt: '2026-01-20T00:00:00.000Z',
+    };
+
+    const items: VideoProjectItem[] = [
+      {
+        id: 'i1',
+        videoProjectId: 'vp-invalid',
+        photoId: asPhotoId('p1'),
+        sortOrder: 0,
+        durationMs: -500,
+        excluded: false,
+        captionOverride: null,
+      },
+    ];
+
+    const photosById = new Map(photos.map((p) => [p.id, p]));
+    const sourceUrisByPhotoId = new Map(photos.map((p) => [p.id, `file:///originals/${p.id}.jpg`]));
+
+    const manifest = buildTimelineManifest({
+      project,
+      items,
+      photosById,
+      sourceUrisByPhotoId,
+    });
+
+    expect(manifest.segments).toHaveLength(1);
+    expect(manifest.totalDurationMs).toBe(3000);
+  });
 });

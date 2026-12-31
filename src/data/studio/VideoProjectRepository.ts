@@ -212,6 +212,25 @@ export class VideoProjectRepository {
     );
   }
 
+  async updateConfig(id: string, config: VideoConfig): Promise<void> {
+    const validated = validateVideoConfig(config);
+    await this.db.runAsync(
+      'UPDATE video_projects SET config_json = ?, updated_at = ? WHERE id = ?;',
+      [JSON.stringify(validated), new Date().toISOString(), id],
+    );
+  }
+
+  async replaceItemPhoto(
+    videoProjectId: string,
+    oldPhotoId: PhotoId,
+    newPhotoId: PhotoId,
+  ): Promise<void> {
+    await this.db.runAsync(
+      'UPDATE video_project_items SET photo_id = ? WHERE video_project_id = ? AND photo_id = ?;',
+      [newPhotoId, videoProjectId, oldPhotoId],
+    );
+  }
+
   async delete(id: string): Promise<void> {
     await this.db.runAsync('DELETE FROM video_projects WHERE id = ?;', [id]);
   }

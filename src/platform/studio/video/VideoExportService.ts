@@ -12,6 +12,8 @@ import type { VideoRendererAdapter, VideoRenderProgress } from './VideoRendererA
 
 export interface VideoExportFileSystem {
   ensureDirectory(dirPath: string): Promise<void>;
+  exists(filePath: string): Promise<boolean>;
+  getFileSize(filePath: string): Promise<number>;
   moveFile(fromPath: string, toPath: string): Promise<void>;
   deleteFileIfExists(filePath: string): Promise<void>;
 }
@@ -22,6 +24,15 @@ export class ExpoVideoExportFileSystem implements VideoExportFileSystem {
     if (!dir.exists) {
       dir.create({ intermediates: true });
     }
+  }
+
+  async exists(filePath: string): Promise<boolean> {
+    return new File(filePath).exists;
+  }
+
+  async getFileSize(filePath: string): Promise<number> {
+    const file = new File(filePath);
+    return file.size ?? 0;
   }
 
   async moveFile(fromPath: string, toPath: string): Promise<void> {
@@ -88,6 +99,9 @@ export class VideoExportService {
       lastError: null,
     });
 
+    let movedToFinal = false;
+    let registeredInDb = false;
+
     try {
       const renderResult = await this.renderer.render(
         manifest,
@@ -103,17 +117,25 @@ export class VideoExportService {
       }
 
       await this.fs.moveFile(tempOutputPath, finalPath);
+      movedToFinal = true;
+
+      const fileExists = await this.fs.exists(finalPath);
+      const fileSize = await this.fs.getFileSize(finalPath);
+      if (!fileExists || fileSize <= 0) {
+        throw new PersistenceError('STORAGE_ERROR', 'Exported video file is missing or empty');
+      }
 
       const mediaAsset = await this.photoRepo.createMediaAsset({
         relativePath,
         mediaType: 'video',
         role: 'video',
         mimeType: 'video/mp4',
-        byteSize: renderResult.byteSize,
+        byteSize: fileSize,
         checksum: null,
         width: renderResult.width,
         height: renderResult.height,
       });
+      registeredInDb = true;
 
       await this.videoProjectRepo.updateStatus(manifest.projectId, 'exported', {
         exportProgress: 1,
@@ -124,6 +146,9 @@ export class VideoExportService {
       return { mediaAsset, fileUri: finalPath };
     } catch (error) {
       await this.fs.deleteFileIfExists(tempOutputPath);
+      if (movedToFinal && !registeredInDb) {
+        await this.fs.deleteFileIfExists(finalPath);
+      }
 
       if (abortSignal?.aborted) {
         await this.videoProjectRepo.updateStatus(manifest.projectId, 'draft', {
@@ -142,6 +167,15 @@ export class VideoExportService {
   }
 
   async shareVideo(fileUri: string): Promise<void> {
+    const fileExists = await this.fs.exists(fileUri);
+    const fileSize = await this.fs.getFileSize(fileUri);
+    if (!fileExists || fileSize <= 0) {
+      throw new PersistenceError(
+        'VALIDATION_ERROR',
+        'Cannot share video: exported file is missing or empty',
+      );
+    }
+
     const available = await Sharing.isAvailableAsync();
     if (!available) {
       throw new PersistenceError('STORAGE_ERROR', 'OS sharing is not available on this device');
