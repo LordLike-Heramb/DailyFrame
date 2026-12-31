@@ -167,7 +167,11 @@ export default function CollectionDetailScreen() {
           onPress: () => {
             void (async () => {
               await collectionRepo.deleteById(collection.id);
-              router.back();
+              if (router.canGoBack()) {
+                router.back();
+              } else {
+                router.replace('/(tabs)');
+              }
             })();
           },
         },

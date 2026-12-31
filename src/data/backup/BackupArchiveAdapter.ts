@@ -109,6 +109,9 @@ function assertNotAborted(signal?: AbortSignal): void {
   }
 }
 
+const MAX_ZIP_ENTRIES = 0xffff;
+const MAX_ZIP_BYTES = 0xffffffff;
+
 export class ZipStoreArchiveAdapter implements BackupArchiveAdapter {
   async createArchive(
     entries: readonly ArchiveEntryInput[],
@@ -118,6 +121,13 @@ export class ZipStoreArchiveAdapter implements BackupArchiveAdapter {
       signal?: AbortSignal;
     },
   ): Promise<number> {
+    if (entries.length > MAX_ZIP_ENTRIES) {
+      throw new PersistenceError(
+        'VALIDATION_ERROR',
+        `Backup exceeds maximum supported entry count (${MAX_ZIP_ENTRIES}). ZIP64 is not supported.`,
+      );
+    }
+
     const centralRecords: CentralDirectoryRecord[] = [];
     const chunks: Uint8Array[] = [];
     let currentOffset = 0;
@@ -139,6 +149,13 @@ export class ZipStoreArchiveAdapter implements BackupArchiveAdapter {
       const nameBytes = encodeUtf8(entry.entryPath);
       const crc = crc32(data);
       const size = data.byteLength;
+
+      if (size > MAX_ZIP_BYTES || currentOffset + 30 + nameBytes.length + size > MAX_ZIP_BYTES) {
+        throw new PersistenceError(
+          'VALIDATION_ERROR',
+          'Backup exceeds the 4 GiB standard ZIP size limit. ZIP64 is not supported.',
+        );
+      }
 
       const localHeader = new Uint8Array(30 + nameBytes.length);
       const view = new DataView(localHeader.buffer);
