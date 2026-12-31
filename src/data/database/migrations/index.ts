@@ -3,12 +3,14 @@ import { initialSchemaMigration, type Migration } from './001_initial_schema';
 import { collectionDescriptionMigration } from './002_collection_description';
 import { collectionAlbumTypeMigration } from './003_collection_album_type';
 import { studioProjectsMigration } from './004_studio_projects';
+import { videoProjectsMigration } from './005_video_projects';
 
 const MIGRATIONS: readonly Migration[] = [
   initialSchemaMigration,
   collectionDescriptionMigration,
   collectionAlbumTypeMigration,
   studioProjectsMigration,
+  videoProjectsMigration,
 ];
 
 export async function runMigrations(

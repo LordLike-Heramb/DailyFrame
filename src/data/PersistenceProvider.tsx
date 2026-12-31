@@ -8,6 +8,7 @@ import { PhotoStorage } from './media/PhotoStorage';
 import { ReconciliationService, type ReconciliationReport } from './media/ReconciliationService';
 import { CollageProjectRepository } from './studio/CollageProjectRepository';
 import { EditProjectRepository } from './studio/EditProjectRepository';
+import { VideoProjectRepository } from './studio/VideoProjectRepository';
 
 export interface PersistenceContextValue {
   readonly isReady: boolean;
@@ -19,6 +20,7 @@ export interface PersistenceContextValue {
   readonly photoImportService: PhotoImportService;
   readonly editProjectRepo: EditProjectRepository;
   readonly collageProjectRepo: CollageProjectRepository;
+  readonly videoProjectRepo: VideoProjectRepository;
 }
 
 const PersistenceContext = createContext<PersistenceContextValue | null>(null);
@@ -40,6 +42,7 @@ export function PersistenceProvider({ children }: { children: ReactNode }) {
         const reconciliationService = new ReconciliationService(photoRepo, photoStorage);
         const editProjectRepo = new EditProjectRepository(db);
         const collageProjectRepo = new CollageProjectRepository(db);
+        const videoProjectRepo = new VideoProjectRepository(db);
 
         if (cancelled) return;
 
@@ -53,6 +56,7 @@ export function PersistenceProvider({ children }: { children: ReactNode }) {
           photoImportService,
           editProjectRepo,
           collageProjectRepo,
+          videoProjectRepo,
         };
         setValue(baseValue);
 
@@ -91,6 +95,7 @@ export function PersistenceProvider({ children }: { children: ReactNode }) {
           photoImportService: null as unknown as PhotoImportService,
           editProjectRepo: null as unknown as EditProjectRepository,
           collageProjectRepo: null as unknown as CollageProjectRepository,
+          videoProjectRepo: null as unknown as VideoProjectRepository,
         }
       }
     >

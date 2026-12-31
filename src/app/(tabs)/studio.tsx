@@ -47,6 +47,36 @@ export default function StudioScreen() {
             <Text style={[typography.button, { color: '#FFFFFF' }]}>Create Collage</Text>
           </Pressable>
         </View>
+
+        <View
+          style={[
+            styles.card,
+            {
+              backgroundColor: colors.surface,
+              borderColor: colors.border,
+              borderRadius: radius.card,
+              padding: space[4],
+              gap: space[3],
+            },
+          ]}
+        >
+          <Text style={[typography.heading1, { color: colors.textPrimary }]}>Memory Video</Text>
+          <Text style={[typography.body, { color: colors.textSecondary }]}>
+            Turn your dated photos into a chronological or highlight memory video locally.
+          </Text>
+          <Pressable
+            onPress={() => router.push('/studio/video')}
+            style={[
+              styles.button,
+              {
+                backgroundColor: colors.accent,
+                borderRadius: radius.control,
+              },
+            ]}
+          >
+            <Text style={[typography.button, { color: '#FFFFFF' }]}>Create Video</Text>
+          </Pressable>
+        </View>
       </View>
     </ScreenContainer>
   );
