@@ -5,9 +5,10 @@ import { useEffect } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { PersistenceProvider } from '@/data/PersistenceProvider';
+import { ThemeProvider } from '@/design-system/ThemeProvider';
 import { useThemeTokens } from '@/design-system/hooks/useThemeTokens';
 
-export default function RootLayout() {
+function RootNavigator() {
   const { colors, isDark } = useThemeTokens();
   const router = useRouter();
 
@@ -22,21 +23,30 @@ export default function RootLayout() {
   }, [router]);
 
   return (
+    <PersistenceProvider>
+      <StatusBar style={isDark ? 'light' : 'dark'} />
+      <Stack
+        screenOptions={{
+          headerShown: false,
+          animation: 'fade_from_bottom',
+          contentStyle: { backgroundColor: colors.background },
+        }}
+      >
+        <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="camera" />
+        <Stack.Screen name="collections/[id]" />
+        <Stack.Screen name="photos/[id]" />
+      </Stack>
+    </PersistenceProvider>
+  );
+}
+
+export default function RootLayout() {
+  return (
     <SafeAreaProvider>
-      <PersistenceProvider>
-        <StatusBar style={isDark ? 'light' : 'dark'} />
-        <Stack
-          screenOptions={{
-            headerShown: false,
-            contentStyle: { backgroundColor: colors.background },
-          }}
-        >
-          <Stack.Screen name="(tabs)" />
-          <Stack.Screen name="camera" />
-          <Stack.Screen name="collections/[id]" />
-          <Stack.Screen name="photos/[id]" />
-        </Stack>
-      </PersistenceProvider>
+      <ThemeProvider>
+        <RootNavigator />
+      </ThemeProvider>
     </SafeAreaProvider>
   );
 }

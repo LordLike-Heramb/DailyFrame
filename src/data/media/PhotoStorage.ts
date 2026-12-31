@@ -1,5 +1,6 @@
 import * as Crypto from 'expo-crypto';
 import { Directory, File, Paths } from 'expo-file-system';
+import * as LegacyFileSystem from 'expo-file-system/legacy';
 
 import { PersistenceError } from '@/domain/errors/PersistenceError';
 import type { MediaAssetId } from '@/domain/value-objects/Id';
@@ -34,13 +35,25 @@ export class ExpoFileSystemAdapter implements FileSystemAdapter {
 
   async getSize(filePath: string): Promise<number> {
     const file = new File(filePath);
-    return file.size ?? 0;
+    if (file.size && file.size > 0) {
+      return file.size;
+    }
+    const info = await LegacyFileSystem.getInfoAsync(filePath);
+    return info.exists && 'size' in info && typeof info.size === 'number' ? info.size : 0;
   }
 
   async copyFile(fromUri: string, toPath: string): Promise<void> {
-    const source = new File(fromUri);
-    const dest = new File(toPath);
-    source.copy(dest);
+    if (fromUri.startsWith('content://')) {
+      await LegacyFileSystem.copyAsync({ from: fromUri, to: toPath });
+      return;
+    }
+    try {
+      const source = new File(fromUri);
+      const dest = new File(toPath);
+      source.copy(dest);
+    } catch {
+      await LegacyFileSystem.copyAsync({ from: fromUri, to: toPath });
+    }
   }
 
   async moveFile(fromPath: string, toPath: string): Promise<void> {

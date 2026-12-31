@@ -38,6 +38,8 @@ export default function CollectionsScreen() {
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [collectionType, setCollectionType] = useState<CollectionType>('album');
+  const [customStartDate, setCustomStartDate] = useState('');
+  const [customEndDate, setCustomEndDate] = useState('');
   const [createError, setCreateError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -68,12 +70,37 @@ export default function CollectionsScreen() {
       return;
     }
 
+    if (collectionType === 'custom') {
+      const dateRe = /^\d{4}-\d{2}-\d{2}$/;
+      if (customStartDate.trim() && !dateRe.test(customStartDate.trim())) {
+        setCreateError('Start date must be YYYY-MM-DD');
+        return;
+      }
+      if (customEndDate.trim() && !dateRe.test(customEndDate.trim())) {
+        setCreateError('End date must be YYYY-MM-DD');
+        return;
+      }
+      if (
+        customStartDate.trim() &&
+        customEndDate.trim() &&
+        customStartDate.trim() > customEndDate.trim()
+      ) {
+        setCreateError('Start date must be on or before end date');
+        return;
+      }
+    }
+
     setSaving(true);
     try {
       const timezoneId = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+      const customRangeNote =
+        collectionType === 'custom' && (customStartDate.trim() || customEndDate.trim())
+          ? `Dates: ${customStartDate.trim() || '...'} to ${customEndDate.trim() || '...'}`
+          : '';
+      const finalDescription = [description.trim(), customRangeNote].filter(Boolean).join(' · ');
       const created = await collectionRepo.create({
         name: name.trim(),
-        description: description.trim() || null,
+        description: finalDescription || null,
         collectionType,
         timezoneId,
       });
@@ -81,6 +108,8 @@ export default function CollectionsScreen() {
       setName('');
       setDescription('');
       setCollectionType('album');
+      setCustomStartDate('');
+      setCustomEndDate('');
       await loadCollections();
       router.push(`/collections/${created.id}`);
     } catch (err) {
@@ -327,6 +356,53 @@ export default function CollectionsScreen() {
                 })}
               </View>
             </View>
+
+            {collectionType === 'custom' ? (
+              <View style={{ flexDirection: 'row', gap: space[2] }}>
+                <View style={{ flex: 1, gap: space[1] }}>
+                  <Text style={[typography.caption, { color: colors.textSecondary }]}>
+                    Start date (YYYY-MM-DD)
+                  </Text>
+                  <TextInput
+                    value={customStartDate}
+                    onChangeText={setCustomStartDate}
+                    placeholder="2026-01-01"
+                    placeholderTextColor={colors.textSecondary}
+                    style={[
+                      styles.input,
+                      typography.bodySmall,
+                      {
+                        color: colors.textPrimary,
+                        borderColor: colors.border,
+                        borderRadius: radius.control,
+                        padding: space[2],
+                      },
+                    ]}
+                  />
+                </View>
+                <View style={{ flex: 1, gap: space[1] }}>
+                  <Text style={[typography.caption, { color: colors.textSecondary }]}>
+                    End date (YYYY-MM-DD)
+                  </Text>
+                  <TextInput
+                    value={customEndDate}
+                    onChangeText={setCustomEndDate}
+                    placeholder="2026-12-31"
+                    placeholderTextColor={colors.textSecondary}
+                    style={[
+                      styles.input,
+                      typography.bodySmall,
+                      {
+                        color: colors.textPrimary,
+                        borderColor: colors.border,
+                        borderRadius: radius.control,
+                        padding: space[2],
+                      },
+                    ]}
+                  />
+                </View>
+              </View>
+            ) : null}
 
             {createError ? (
               <Text style={[typography.bodySmall, { color: colors.danger }]}>{createError}</Text>

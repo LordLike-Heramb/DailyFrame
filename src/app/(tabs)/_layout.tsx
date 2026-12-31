@@ -1,5 +1,6 @@
 import { Tabs } from 'expo-router';
 
+import { TabIcon } from '@/design-system/components/TabIcon';
 import { useThemeTokens } from '@/design-system/hooks/useThemeTokens';
 
 export default function TabsLayout() {
@@ -21,24 +22,36 @@ export default function TabsLayout() {
         name="index"
         options={{
           title: 'Collections',
+          tabBarIcon: ({ color, focused }) => (
+            <TabIcon name="collections" color={String(color)} focused={focused} />
+          ),
         }}
       />
       <Tabs.Screen
         name="calendar"
         options={{
           title: 'Calendar',
+          tabBarIcon: ({ color, focused }) => (
+            <TabIcon name="calendar" color={String(color)} focused={focused} />
+          ),
         }}
       />
       <Tabs.Screen
         name="studio"
         options={{
           title: 'Studio',
+          tabBarIcon: ({ color, focused }) => (
+            <TabIcon name="studio" color={String(color)} focused={focused} />
+          ),
         }}
       />
       <Tabs.Screen
         name="settings"
         options={{
           title: 'Settings',
+          tabBarIcon: ({ color, focused }) => (
+            <TabIcon name="settings" color={String(color)} focused={focused} />
+          ),
         }}
       />
     </Tabs>

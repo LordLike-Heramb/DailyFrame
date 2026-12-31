@@ -56,6 +56,7 @@ export default function CameraScreen() {
   const [zoom, setZoom] = useState<number>(1);
   const [exposure, setExposure] = useState<number>(0);
   const [isCapturing, setIsCapturing] = useState(false);
+  const [isCameraWarmedUp, setIsCameraWarmedUp] = useState(false);
   const [sessionError, setSessionError] = useState<CameraSessionError | null>(null);
   const [captureFeedback, setCaptureFeedback] = useState<string | null>(null);
   const [capturedCount, setCapturedCount] = useState<number>(0);
@@ -107,6 +108,19 @@ export default function CameraScreen() {
   });
 
   const isCameraActive = lifecycleStatus === 'ready';
+
+  useEffect(() => {
+    if (!isCameraActive) {
+      return;
+    }
+    const timer = setTimeout(() => {
+      setIsCameraWarmedUp(true);
+    }, 350);
+    return () => {
+      clearTimeout(timer);
+      setIsCameraWarmedUp(false);
+    };
+  }, [isCameraActive]);
 
   const handleClose = useCallback(() => {
     if (router.canGoBack()) {

@@ -7,7 +7,9 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
+  Switch,
   Text,
+  TextInput,
   View,
 } from 'react-native';
 
@@ -18,6 +20,11 @@ import { BackupService, type BackupProgress } from '@/data/backup/BackupService'
 import { RestoreService, type RestoreProgress } from '@/data/backup/RestoreService';
 import { initializeDatabase } from '@/data/database/client';
 import { ScreenContainer } from '@/design-system/components/ScreenContainer';
+import {
+  THEME_PRESETS,
+  useThemeContext,
+  type AppearanceMode,
+} from '@/design-system/ThemeProvider';
 import { useThemeTokens } from '@/design-system/hooks/useThemeTokens';
 import { BACKUP_FORMAT_VERSION } from '@/domain/backup/BackupManifest';
 import { getAppConfig } from '@/shared/config/env';
@@ -30,6 +37,7 @@ function formatBytes(bytes: number): string {
 
 export default function SettingsScreen() {
   const { colors, space, typography, radius } = useThemeTokens();
+  const themeCtx = useThemeContext();
   const config = getAppConfig();
 
   const [metadata, setMetadata] = useState<BackupMetadata>({
@@ -198,6 +206,144 @@ export default function SettingsScreen() {
             {config.appName} v{config.appVersion} ({config.environment})
           </Text>
         </View>
+
+        {themeCtx ? (
+          <View
+            style={[
+              styles.card,
+              {
+                backgroundColor: colors.surface,
+                borderColor: colors.border,
+                borderRadius: radius.card,
+                padding: space[4],
+                gap: space[4],
+              },
+            ]}
+          >
+            <Text style={[typography.heading2, { color: colors.textPrimary }]}>
+              Appearance & Personalization
+            </Text>
+
+            <View style={{ gap: space[2] }}>
+              <Text style={[typography.bodySmall, { color: colors.textSecondary }]}>
+                Your Name (optional)
+              </Text>
+              <TextInput
+                value={themeCtx.preferences.displayName}
+                onChangeText={themeCtx.setDisplayName}
+                placeholder="e.g. Alex"
+                placeholderTextColor={colors.textSecondary}
+                style={{
+                  color: colors.textPrimary,
+                  borderColor: colors.border,
+                  borderWidth: 1,
+                  borderRadius: radius.control,
+                  paddingHorizontal: space[3],
+                  paddingVertical: space[2],
+                  ...typography.body,
+                }}
+              />
+            </View>
+
+            <View style={{ gap: space[2] }}>
+              <Text style={[typography.bodySmall, { color: colors.textSecondary }]}>
+                Color Theme
+              </Text>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[2] }}>
+                {THEME_PRESETS.map((preset) => {
+                  const selected = themeCtx.preferences.themePreset === preset.id;
+                  return (
+                    <Pressable
+                      key={preset.id}
+                      accessibilityRole="button"
+                      onPress={() => themeCtx.setThemePreset(preset.id)}
+                      style={{
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        gap: space[2],
+                        paddingHorizontal: space[3],
+                        paddingVertical: space[2],
+                        borderRadius: radius.pill,
+                        borderWidth: 1.5,
+                        borderColor: selected ? colors.accent : colors.border,
+                        backgroundColor: selected ? colors.surfaceMuted : 'transparent',
+                      }}
+                    >
+                      <View
+                        style={{
+                          width: 12,
+                          height: 12,
+                          borderRadius: 6,
+                          backgroundColor: preset.swatch,
+                        }}
+                      />
+                      <Text style={[typography.bodySmall, { color: colors.textPrimary }]}>
+                        {preset.label}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            </View>
+
+            <View style={{ gap: space[2] }}>
+              <Text style={[typography.bodySmall, { color: colors.textSecondary }]}>Mode</Text>
+              <View style={{ flexDirection: 'row', gap: space[2] }}>
+                {(['system', 'dark', 'light'] as readonly AppearanceMode[]).map((mode) => {
+                  const selected = themeCtx.preferences.appearanceMode === mode;
+                  return (
+                    <Pressable
+                      key={mode}
+                      accessibilityRole="button"
+                      onPress={() => themeCtx.setAppearanceMode(mode)}
+                      style={{
+                        flex: 1,
+                        alignItems: 'center',
+                        paddingVertical: space[2],
+                        borderRadius: radius.control,
+                        backgroundColor: selected ? colors.accent : colors.surfaceMuted,
+                      }}
+                    >
+                      <Text
+                        style={[
+                          typography.bodySmall,
+                          {
+                            color: selected ? colors.accentContrast : colors.textPrimary,
+                            textTransform: 'capitalize',
+                          },
+                        ]}
+                      >
+                        {mode}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            </View>
+
+            <View
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+              }}
+            >
+              <View style={{ flex: 1, paddingRight: space[3] }}>
+                <Text style={[typography.body, { color: colors.textPrimary }]}>
+                  Ambient Blurred Glow
+                </Text>
+                <Text style={[typography.caption, { color: colors.textSecondary }]}>
+                  Soft accent lighting in the background
+                </Text>
+              </View>
+              <Switch
+                value={themeCtx.preferences.ambientBlurEnabled}
+                onValueChange={themeCtx.setAmbientBlurEnabled}
+                trackColor={{ false: colors.surfaceMuted, true: colors.accent }}
+              />
+            </View>
+          </View>
+        ) : null}
 
         <View
           style={[

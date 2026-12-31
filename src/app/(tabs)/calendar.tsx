@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
 import { useFocusEffect, useRouter } from 'expo-router';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { usePersistence } from '@/data/PersistenceProvider';
@@ -48,6 +48,11 @@ export default function CalendarScreen() {
   const [photos, setPhotos] = useState<Photo[]>([]);
   const [assetUris, setAssetUris] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
+  const hasLoadedOnceRef = useRef(false);
+  const selectedCollectionIdRef = useRef<string | null>(null);
+  useEffect(() => {
+    selectedCollectionIdRef.current = selectedCollection?.id ?? null;
+  }, [selectedCollection]);
 
   const [viewMode, setViewMode] = useState<'month' | 'year'>('month');
   const [year, setYear] = useState(() => new Date().getFullYear());
@@ -56,12 +61,15 @@ export default function CalendarScreen() {
 
   const loadCalendarData = useCallback(async () => {
     if (!isReady) return;
-    setLoading(true);
+    if (!hasLoadedOnceRef.current) {
+      setLoading(true);
+    }
     try {
       const list = await collectionRepo.listActive();
       setCollections(list);
+      const currentId = selectedCollectionIdRef.current;
       const active =
-        (selectedCollection && list.find((c) => c.id === selectedCollection.id)) ?? list[0] ?? null;
+        (currentId ? list.find((c) => c.id === currentId) : undefined) ?? list[0] ?? null;
       setSelectedCollection(active);
 
       if (!active) {
@@ -87,9 +95,10 @@ export default function CalendarScreen() {
       const today = todayInTimezone(active.timezoneId);
       setSelectedDate((prev) => prev ?? today);
     } finally {
+      hasLoadedOnceRef.current = true;
       setLoading(false);
     }
-  }, [collectionRepo, isReady, photoRepo, photoStorage, selectedCollection]);
+  }, [collectionRepo, isReady, photoRepo, photoStorage]);
 
   useFocusEffect(
     useCallback(() => {

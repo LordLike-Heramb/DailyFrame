@@ -1,3 +1,4 @@
+import * as ImagePicker from 'expo-image-picker';
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import {
@@ -15,6 +16,7 @@ import { usePersistence } from '@/data/PersistenceProvider';
 import { ScreenContainer } from '@/design-system/components/ScreenContainer';
 import { useThemeTokens } from '@/design-system/hooks/useThemeTokens';
 import type { Photo } from '@/domain/entities/Photo';
+import { asPhotoId } from '@/domain/value-objects/Id';
 import {
   COLLAGE_LAYOUTS,
   getCollageAspectRatioValue,
@@ -88,6 +90,20 @@ export default function CollageMakerScreen() {
   }, [collectionRepo, isReady, photoRepo, photoStorage]);
 
   const params = history.present;
+
+  const handlePickFromGallery = async () => {
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ['images'],
+      allowsMultipleSelection: false,
+      quality: 0.9,
+    });
+    if (result.canceled || !result.assets[0]) return;
+    const asset = result.assets[0];
+    const localId = asPhotoId(`gallery_${Date.now()}`);
+    setPhotoUris((prev) => ({ ...prev, [localId]: asset.uri }));
+    const nextSlots = replaceSlotPhoto(params.slots, selectedSlotIndex, localId);
+    setHistory((prev) => pushHistory(prev, { ...params, slots: nextSlots }));
+  };
   const canvasWidth = Math.max(240, screenWidth - space[4] * 2);
   const canvasHeight = Math.round(canvasWidth / getCollageAspectRatioValue(params.aspectRatio));
 
@@ -248,6 +264,14 @@ export default function CollageMakerScreen() {
                   </Text>
                 </Pressable>
               ))}
+              <Pressable
+                onPress={handlePickFromGallery}
+                style={[styles.pillBtn, { borderColor: colors.accent, backgroundColor: colors.accent }]}
+              >
+                <Text style={[typography.caption, { color: colors.accentContrast }]}>
+                  + Add Image
+                </Text>
+              </Pressable>
               <Pressable
                 onPress={handleSwapWithNext}
                 style={[styles.pillBtn, { borderColor: colors.border, backgroundColor: colors.surface }]}
