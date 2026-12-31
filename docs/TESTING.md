@@ -54,3 +54,7 @@ At minimum:
 - Accessibility audit complete.
 - Backup/restore round-trip and upgrade migration tested.
 - Third-party notices and privacy disclosure reviewed.
+
+## Backup and Restore Tests (Phase 7)
+
+- `src/data/backup/__tests__/BackupAndRestore.test.ts`: Mocked unit tests covering manifest creation, empty and 50-file libraries, cancellation cleanup, corrupt archive/checksum rejection, insufficient storage, existing-data preservation, and path-traversal security. Real device/filesystem backup and restore verification remains scheduled for physical-device integration testing.

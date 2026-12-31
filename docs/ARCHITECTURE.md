@@ -186,3 +186,10 @@ Use platform-supported scheduling only for best-effort work. The app must recove
 - App lock is a UI/data-access gate, not encryption by itself.
 - Evaluate platform file protection and database/media encryption as a separate security decision.
 - Explicit exports should show destination and contents before handoff.
+
+## Backup and Restore Architecture (Phase 7)
+
+- **Format**: Versioned ZIP Store (method 0) archive (`.dfbackup`), `formatVersion: 1`.
+- **Contents**: `manifest.json` (version, appVersion, schemaVersion, counts, SHA-256 inventory), `database/snapshot.json` (transactional export of all 8 SQLite tables), and `media/{originals,edited,collages,videos}/...`.
+- **Encryption**: Unencrypted local ZIP archive. Custom cryptography is avoided; users are warned in Settings to store backups in a trusted location.
+- **Safety**: Path traversal validation (`isValidArchiveEntryPath`, `isValidRelativeMediaPath`), SHA-256 verification, isolated staging directory, and transactional DB replacement.
