@@ -23,6 +23,7 @@ interface CollectionRow {
   collection_type: CollectionType;
   start_date: string | null;
   end_date: string | null;
+  selected_dates?: string | null;
   timezone_id: string;
   cover_photo_id: string | null;
   reminder_enabled: number;
@@ -45,6 +46,7 @@ function mapRowToCollection(row: CollectionRow): Collection {
     collectionType: row.collection_type,
     startDate: row.start_date,
     endDate: row.end_date,
+    selectedDates: row.selected_dates ? (JSON.parse(row.selected_dates) as string[]) : null,
     timezoneId: row.timezone_id,
     coverPhotoId: row.cover_photo_id ? asPhotoId(row.cover_photo_id) : null,
     reminderEnabled: row.reminder_enabled === 1,
@@ -72,8 +74,8 @@ export class CollectionRepository {
       `INSERT INTO collections (
         id, name, description, collection_type, start_date, end_date, timezone_id,
         cover_photo_id, reminder_enabled, reminder_local_time,
-        created_at, updated_at, archived_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, NULL, ?, ?, ?, ?, NULL);`,
+        created_at, updated_at, archived_at, selected_dates
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, NULL, ?, ?, ?, ?, NULL, ?);`,
       [
         id,
         trimmedName,
@@ -86,6 +88,7 @@ export class CollectionRepository {
         input.reminderLocalTime ?? null,
         now,
         now,
+        input.selectedDates?.length ? JSON.stringify(input.selectedDates) : null,
       ],
     );
 
@@ -148,6 +151,19 @@ export class CollectionRepository {
       'UPDATE collections SET name = ?, description = ?, updated_at = ? WHERE id = ?;',
       [nextName, nextDescription, now, id],
     );
+
+    // Dates are only touched when the caller supplies them.
+    if (input.startDate !== undefined || input.selectedDates !== undefined) {
+      await this.db.runAsync(
+        'UPDATE collections SET start_date = ?, end_date = ?, selected_dates = ? WHERE id = ?;',
+        [
+          input.startDate ?? null,
+          input.endDate ?? null,
+          input.selectedDates?.length ? JSON.stringify(input.selectedDates) : null,
+          id,
+        ],
+      );
+    }
 
     const updated = await this.findById(id);
     if (!updated) {

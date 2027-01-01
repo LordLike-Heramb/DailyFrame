@@ -6,4 +6,4 @@ android/.gradle/
 android/.cxx/
 ios/build/
 
-android/
+/android/

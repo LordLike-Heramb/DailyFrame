@@ -1,7 +1,10 @@
+import { File, Paths } from 'expo-file-system';
+import { Image } from 'expo-image';
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { AnimatedBackdrop } from './AnimatedBackdrop';
 import { useThemeTokens } from '../hooks/useThemeTokens';
 
 interface ScreenContainerProps {
@@ -9,37 +12,35 @@ interface ScreenContainerProps {
 }
 
 export function ScreenContainer({ children }: ScreenContainerProps) {
-  const { colors, space, preferences, isDark } = useThemeTokens();
-  const showAmbient = preferences?.ambientBlurEnabled ?? true;
+  const { colors, space, preferences } = useThemeTokens();
+  const image = preferences?.backgroundImage;
 
   return (
     <SafeAreaView
       edges={['top', 'left', 'right']}
       style={[styles.safeArea, { backgroundColor: colors.background }]}
     >
-      {showAmbient ? (
+      {image ? (
         <View style={StyleSheet.absoluteFill} pointerEvents="none">
-          <View
-            style={[
-              styles.glowOrbTop,
-              {
-                backgroundColor: colors.accent,
-                opacity: isDark ? 0.1 : 0.12,
-              },
-            ]}
+          <Image
+            source={{ uri: new File(Paths.document, 'background', image).uri }}
+            style={StyleSheet.absoluteFill}
+            contentFit="cover"
           />
+          {/* Tint keeps text readable over any picture. */}
           <View
-            style={[
-              styles.glowOrbBottom,
-              {
-                backgroundColor: colors.accent,
-                opacity: isDark ? 0.07 : 0.08,
-              },
-            ]}
+            style={[StyleSheet.absoluteFill, { backgroundColor: colors.background, opacity: 0.75 }]}
           />
         </View>
       ) : null}
-      <View style={[styles.content, { paddingHorizontal: space[4], paddingVertical: space[4] }]}>
+      <AnimatedBackdrop kind={preferences?.backgroundStyle ?? 'glow'} color={colors.accent} />
+      <View
+        style={[
+          styles.content,
+          { width: '100%', maxWidth: 700, alignSelf: 'center' },
+          { paddingHorizontal: space[4], paddingVertical: space[4] },
+        ]}
+      >
         {children}
       </View>
     </SafeAreaView>
@@ -52,21 +53,5 @@ const styles = StyleSheet.create({
   },
   content: {
     flex: 1,
-  },
-  glowOrbTop: {
-    position: 'absolute',
-    top: -110,
-    right: -70,
-    width: 280,
-    height: 280,
-    borderRadius: 140,
-  },
-  glowOrbBottom: {
-    position: 'absolute',
-    bottom: -120,
-    left: -80,
-    width: 260,
-    height: 260,
-    borderRadius: 130,
   },
 });

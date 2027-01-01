@@ -44,6 +44,6 @@ export class BackupRepository {
 
   async saveMetadata(metadata: BackupMetadata): Promise<void> {
     const file = new File(this.metaFilePath);
-    file.write(JSON.stringify(metadata));
+    await file.write(JSON.stringify(metadata));
   }
 }

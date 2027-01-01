@@ -1,8 +1,18 @@
 import { Image } from 'expo-image';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Alert,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 
+import { PhotoNote } from '@/design-system/components/PhotoNote';
+import { ZoomViewer } from '@/design-system/components/ZoomViewer';
 import { usePersistence } from '@/data/PersistenceProvider';
 import { PlaceholderState } from '@/design-system/components/PlaceholderState';
 import { ScreenContainer } from '@/design-system/components/ScreenContainer';
@@ -21,6 +31,7 @@ export default function PhotoDetailScreen() {
   const [asset, setAsset] = useState<MediaAsset | null>(null);
   const [collection, setCollection] = useState<Collection | null>(null);
   const [siblings, setSiblings] = useState<Photo[]>([]);
+  const [zoomed, setZoomed] = useState(false);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -91,7 +102,10 @@ export default function PhotoDetailScreen() {
 
   return (
     <ScreenContainer>
-      <View style={[styles.container, { gap: space[3] }]}>
+      <ScrollView
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={[styles.container, { gap: space[3] }]}
+      >
         <View style={styles.topBar}>
           <Pressable onPress={() => router.back()} style={styles.navBtn}>
             <Text style={[typography.button, { color: colors.accent }]}>Back</Text>
@@ -128,7 +142,10 @@ export default function PhotoDetailScreen() {
           />
         ) : (
           <>
-            <View
+            <Pressable
+              accessibilityRole="imagebutton"
+              accessibilityLabel="View full screen"
+              onPress={() => setZoomed(true)}
               style={[
                 styles.viewer,
                 { backgroundColor: colors.surfaceMuted, borderRadius: radius.card },
@@ -139,7 +156,13 @@ export default function PhotoDetailScreen() {
                 style={styles.fullImage}
                 contentFit="contain"
               />
-            </View>
+            </Pressable>
+            {zoomed ? (
+              <ZoomViewer
+                uri={photoStorage.resolveRelativePath(asset.relativePath)}
+                onClose={() => setZoomed(false)}
+              />
+            ) : null}
 
             <View
               style={[
@@ -167,6 +190,8 @@ export default function PhotoDetailScreen() {
                 {photo.width && photo.height ? ` · ${photo.width}×${photo.height}` : ''}
               </Text>
             </View>
+
+            <PhotoNote key={photo.id} photoId={photo.id} />
 
             <View style={[styles.pagerRow, { gap: space[3] }]}>
               <Pressable
@@ -202,18 +227,18 @@ export default function PhotoDetailScreen() {
             </View>
           </>
         )}
-      </View>
+      </ScrollView>
     </ScreenContainer>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1 },
+  container: { flexGrow: 1 },
   topBar: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   topActions: { flexDirection: 'row', alignItems: 'center' },
   navBtn: { paddingHorizontal: 8, paddingVertical: 8 },
   center: { flex: 1, justifyContent: 'center', alignItems: 'center' },
-  viewer: { flex: 1, overflow: 'hidden' },
+  viewer: { flex: 1, minHeight: 320, overflow: 'hidden' },
   fullImage: { width: '100%', height: '100%' },
   metaCard: { borderWidth: 1 },
   pagerRow: { flexDirection: 'row' },

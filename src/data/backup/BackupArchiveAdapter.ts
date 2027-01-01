@@ -1,4 +1,4 @@
-import { Directory, File } from 'expo-file-system';
+import { Directory, File, type FileHandle } from 'expo-file-system';
 
 import {
   isValidArchiveEntryPath,
@@ -129,128 +129,126 @@ export class ZipStoreArchiveAdapter implements BackupArchiveAdapter {
     }
 
     const centralRecords: CentralDirectoryRecord[] = [];
-    const chunks: Uint8Array[] = [];
-    let currentOffset = 0;
-
-    for (let i = 0; i < entries.length; i++) {
-      assertNotAborted(options?.signal);
-      const entry = entries[i];
-      if (!entry) continue;
-      if (!isValidArchiveEntryPath(entry.entryPath)) {
-        throw new PersistenceError(
-          'VALIDATION_ERROR',
-          `Invalid archive entry path: ${entry.entryPath}`,
-        );
-      }
-
-      const data =
-        entry.bytes ??
-        (entry.sourceFilePath ? await new File(entry.sourceFilePath).bytes() : new Uint8Array(0));
-      const nameBytes = encodeUtf8(entry.entryPath);
-      const crc = crc32(data);
-      const size = data.byteLength;
-
-      if (size > MAX_ZIP_BYTES || currentOffset + 30 + nameBytes.length + size > MAX_ZIP_BYTES) {
-        throw new PersistenceError(
-          'VALIDATION_ERROR',
-          'Backup exceeds the 4 GiB standard ZIP size limit. ZIP64 is not supported.',
-        );
-      }
-
-      const localHeader = new Uint8Array(30 + nameBytes.length);
-      const view = new DataView(localHeader.buffer);
-      writeUint32LE(view, 0, 0x04034b50); // Local file header signature
-      writeUint16LE(view, 4, 20); // Version needed
-      writeUint16LE(view, 6, 0x0800); // UTF-8 flag
-      writeUint16LE(view, 8, 0); // Store (no compression)
-      writeUint16LE(view, 10, 0); // Mod time
-      writeUint16LE(view, 12, 0); // Mod date
-      writeUint32LE(view, 14, crc);
-      writeUint32LE(view, 18, size);
-      writeUint32LE(view, 22, size);
-      writeUint16LE(view, 26, nameBytes.length);
-      writeUint16LE(view, 28, 0); // Extra length
-      localHeader.set(nameBytes, 30);
-
-      centralRecords.push({
-        nameBytes,
-        crc,
-        size,
-        localHeaderOffset: currentOffset,
-      });
-
-      chunks.push(localHeader, data);
-      currentOffset += localHeader.byteLength + data.byteLength;
-
-      options?.onProgress?.({
-        completedEntries: i + 1,
-        totalEntries: entries.length,
-        currentEntry: entry.entryPath,
-      });
-    }
-
-    assertNotAborted(options?.signal);
-
-    const centralDirStart = currentOffset;
-    let centralDirSize = 0;
-
-    for (const rec of centralRecords) {
-      const cdHeader = new Uint8Array(46 + rec.nameBytes.length);
-      const view = new DataView(cdHeader.buffer);
-      writeUint32LE(view, 0, 0x02014b50); // Central directory signature
-      writeUint16LE(view, 4, 20); // Version made by
-      writeUint16LE(view, 6, 20); // Version needed
-      writeUint16LE(view, 8, 0x0800); // UTF-8 flag
-      writeUint16LE(view, 10, 0); // Store
-      writeUint16LE(view, 12, 0);
-      writeUint16LE(view, 14, 0);
-      writeUint32LE(view, 16, rec.crc);
-      writeUint32LE(view, 20, rec.size);
-      writeUint32LE(view, 24, rec.size);
-      writeUint16LE(view, 28, rec.nameBytes.length);
-      writeUint16LE(view, 30, 0);
-      writeUint16LE(view, 32, 0);
-      writeUint16LE(view, 34, 0);
-      writeUint16LE(view, 36, 0);
-      writeUint32LE(view, 38, 0);
-      writeUint32LE(view, 42, rec.localHeaderOffset);
-      cdHeader.set(rec.nameBytes, 46);
-      chunks.push(cdHeader);
-      centralDirSize += cdHeader.byteLength;
-    }
-
-    const eocd = new Uint8Array(22);
-    const eocdView = new DataView(eocd.buffer);
-    writeUint32LE(eocdView, 0, 0x06054b50); // EOCD signature
-    writeUint16LE(eocdView, 4, 0);
-    writeUint16LE(eocdView, 6, 0);
-    writeUint16LE(eocdView, 8, centralRecords.length);
-    writeUint16LE(eocdView, 10, centralRecords.length);
-    writeUint32LE(eocdView, 12, centralDirSize);
-    writeUint32LE(eocdView, 16, centralDirStart);
-    writeUint16LE(eocdView, 20, 0);
-    chunks.push(eocd);
-
-    const totalSize = currentOffset + centralDirSize + eocd.byteLength;
-    const combined = new Uint8Array(totalSize);
-    let writePos = 0;
-    for (const chunk of chunks) {
-      combined.set(chunk, writePos);
-      writePos += chunk.byteLength;
-    }
-
     const outFile = new File(outputArchivePath);
-    outFile.write(combined);
-    return totalSize;
+    outFile.create({ overwrite: true });
+    const handle = outFile.open();
+    let currentOffset = 0;
+    try {
+      for (let i = 0; i < entries.length; i++) {
+        assertNotAborted(options?.signal);
+        const entry = entries[i];
+        if (!entry) continue;
+        if (!isValidArchiveEntryPath(entry.entryPath)) {
+          throw new PersistenceError(
+            'VALIDATION_ERROR',
+            `Invalid archive entry path: ${entry.entryPath}`,
+          );
+        }
+
+        const data =
+          entry.bytes ??
+          (entry.sourceFilePath ? await new File(entry.sourceFilePath).bytes() : new Uint8Array(0));
+        const nameBytes = encodeUtf8(entry.entryPath);
+        const crc = crc32(data);
+        const size = data.byteLength;
+
+        if (size > MAX_ZIP_BYTES || currentOffset + 30 + nameBytes.length + size > MAX_ZIP_BYTES) {
+          throw new PersistenceError(
+            'VALIDATION_ERROR',
+            'Backup exceeds the 4 GiB standard ZIP size limit. ZIP64 is not supported.',
+          );
+        }
+
+        const localHeader = new Uint8Array(30 + nameBytes.length);
+        const view = new DataView(localHeader.buffer);
+        writeUint32LE(view, 0, 0x04034b50); // Local file header signature
+        writeUint16LE(view, 4, 20); // Version needed
+        writeUint16LE(view, 6, 0x0800); // UTF-8 flag
+        writeUint16LE(view, 8, 0); // Store (no compression)
+        writeUint16LE(view, 10, 0); // Mod time
+        writeUint16LE(view, 12, 0); // Mod date
+        writeUint32LE(view, 14, crc);
+        writeUint32LE(view, 18, size);
+        writeUint32LE(view, 22, size);
+        writeUint16LE(view, 26, nameBytes.length);
+        writeUint16LE(view, 28, 0); // Extra length
+        localHeader.set(nameBytes, 30);
+
+        centralRecords.push({
+          nameBytes,
+          crc,
+          size,
+          localHeaderOffset: currentOffset,
+        });
+
+        await handle.writeBytes(localHeader);
+        await handle.writeBytes(data);
+        currentOffset += localHeader.byteLength + data.byteLength;
+
+        options?.onProgress?.({
+          completedEntries: i + 1,
+          totalEntries: entries.length,
+          currentEntry: entry.entryPath,
+        });
+      }
+
+      assertNotAborted(options?.signal);
+
+      const centralDirStart = currentOffset;
+      let centralDirSize = 0;
+
+      for (const rec of centralRecords) {
+        const cdHeader = new Uint8Array(46 + rec.nameBytes.length);
+        const view = new DataView(cdHeader.buffer);
+        writeUint32LE(view, 0, 0x02014b50); // Central directory signature
+        writeUint16LE(view, 4, 20); // Version made by
+        writeUint16LE(view, 6, 20); // Version needed
+        writeUint16LE(view, 8, 0x0800); // UTF-8 flag
+        writeUint16LE(view, 10, 0); // Store
+        writeUint16LE(view, 12, 0);
+        writeUint16LE(view, 14, 0);
+        writeUint32LE(view, 16, rec.crc);
+        writeUint32LE(view, 20, rec.size);
+        writeUint32LE(view, 24, rec.size);
+        writeUint16LE(view, 28, rec.nameBytes.length);
+        writeUint16LE(view, 30, 0);
+        writeUint16LE(view, 32, 0);
+        writeUint16LE(view, 34, 0);
+        writeUint16LE(view, 36, 0);
+        writeUint32LE(view, 38, 0);
+        writeUint32LE(view, 42, rec.localHeaderOffset);
+        cdHeader.set(rec.nameBytes, 46);
+        await handle.writeBytes(cdHeader);
+        centralDirSize += cdHeader.byteLength;
+      }
+
+      const eocd = new Uint8Array(22);
+      const eocdView = new DataView(eocd.buffer);
+      writeUint32LE(eocdView, 0, 0x06054b50); // EOCD signature
+      writeUint16LE(eocdView, 4, 0);
+      writeUint16LE(eocdView, 6, 0);
+      writeUint16LE(eocdView, 8, centralRecords.length);
+      writeUint16LE(eocdView, 10, centralRecords.length);
+      writeUint32LE(eocdView, 12, centralDirSize);
+      writeUint32LE(eocdView, 16, centralDirStart);
+      writeUint16LE(eocdView, 20, 0);
+      await handle.writeBytes(eocd);
+      return currentOffset + centralDirSize + eocd.byteLength;
+    } finally {
+      handle.close();
+    }
   }
 
-  private parseZipEntries(archiveBytes: Uint8Array): {
-    entryPath: string;
-    dataOffset: number;
-    size: number;
-    crc: number;
-  }[] {
-    if (archiveBytes.byteLength < 22) {
+  private async parseZipEntries(handle: FileHandle): Promise<
+    {
+      entryPath: string;
+      dataOffset: number;
+      size: number;
+      crc: number;
+    }[]
+  > {
+    const total = handle.size ?? 0;
+    if (total < 22) {
       throw new PersistenceError('VALIDATION_ERROR', 'Corrupt archive: file too small');
     }
 
@@ -262,13 +260,15 @@ export class ZipStoreArchiveAdapter implements BackupArchiveAdapter {
       crc: number;
     }[] = [];
 
-    while (offset + 30 <= archiveBytes.byteLength) {
-      const sig = readUint32LE(archiveBytes, offset);
+    while (offset + 30 <= total) {
+      handle.offset = offset;
+      const header = await handle.readBytes(30);
+      const sig = readUint32LE(header, 0);
       if (sig !== 0x04034b50) {
         break;
       }
 
-      const compressionMethod = readUint16LE(archiveBytes, offset + 8);
+      const compressionMethod = readUint16LE(header, 8);
       if (compressionMethod !== 0) {
         throw new PersistenceError(
           'VALIDATION_ERROR',
@@ -276,23 +276,23 @@ export class ZipStoreArchiveAdapter implements BackupArchiveAdapter {
         );
       }
 
-      const expectedCrc = readUint32LE(archiveBytes, offset + 14);
-      const compressedSize = readUint32LE(archiveBytes, offset + 18);
-      const uncompressedSize = readUint32LE(archiveBytes, offset + 22);
+      const expectedCrc = readUint32LE(header, 14);
+      const compressedSize = readUint32LE(header, 18);
+      const uncompressedSize = readUint32LE(header, 22);
       if (compressedSize !== uncompressedSize) {
         throw new PersistenceError('VALIDATION_ERROR', 'Corrupt archive: size mismatch');
       }
 
-      const nameLength = readUint16LE(archiveBytes, offset + 26);
-      const extraLength = readUint16LE(archiveBytes, offset + 28);
+      const nameLength = readUint16LE(header, 26);
+      const extraLength = readUint16LE(header, 28);
       const nameStart = offset + 30;
       const dataOffset = nameStart + nameLength + extraLength;
 
-      if (dataOffset + uncompressedSize > archiveBytes.byteLength) {
+      if (dataOffset + uncompressedSize > total) {
         throw new PersistenceError('VALIDATION_ERROR', 'Corrupt archive: truncated entry');
       }
 
-      const entryPath = decodeUtf8(archiveBytes.subarray(nameStart, nameStart + nameLength));
+      const entryPath = decodeUtf8(await handle.readBytes(nameLength));
       if (!isValidArchiveEntryPath(entryPath)) {
         throw new PersistenceError(
           'VALIDATION_ERROR',
@@ -326,18 +326,25 @@ export class ZipStoreArchiveAdapter implements BackupArchiveAdapter {
     if (!file.exists) {
       throw new PersistenceError('NOT_FOUND', `Backup archive not found: ${archivePath}`);
     }
-    const bytes = await file.bytes();
-    const entries = this.parseZipEntries(bytes);
-    const manifestEntry = entries.find((e) => e.entryPath === 'manifest.json');
-    if (!manifestEntry) {
-      throw new PersistenceError('VALIDATION_ERROR', 'Backup archive is missing manifest.json');
+    const handle = file.open();
+    let entries;
+    let manifestBytes: Uint8Array;
+    let manifestCrc: number;
+    let archiveByteSize: number;
+    try {
+      entries = await this.parseZipEntries(handle);
+      const manifestEntry = entries.find((e) => e.entryPath === 'manifest.json');
+      if (!manifestEntry) {
+        throw new PersistenceError('VALIDATION_ERROR', 'Backup archive is missing manifest.json');
+      }
+      handle.offset = manifestEntry.dataOffset;
+      manifestBytes = await handle.readBytes(manifestEntry.size);
+      manifestCrc = manifestEntry.crc;
+      archiveByteSize = handle.size ?? 0;
+    } finally {
+      handle.close();
     }
-
-    const manifestBytes = bytes.subarray(
-      manifestEntry.dataOffset,
-      manifestEntry.dataOffset + manifestEntry.size,
-    );
-    if (crc32(manifestBytes) !== manifestEntry.crc) {
+    if (crc32(manifestBytes) !== manifestCrc) {
       throw new PersistenceError('VALIDATION_ERROR', 'Manifest CRC32 check failed');
     }
 
@@ -355,7 +362,7 @@ export class ZipStoreArchiveAdapter implements BackupArchiveAdapter {
     return {
       manifest: parsed,
       entryCount: entries.length,
-      archiveByteSize: bytes.byteLength,
+      archiveByteSize,
     };
   }
 
@@ -368,43 +375,48 @@ export class ZipStoreArchiveAdapter implements BackupArchiveAdapter {
     },
   ): Promise<void> {
     const normalizedStaging = stagingDir.endsWith('/') ? stagingDir.slice(0, -1) : stagingDir;
-    const bytes = await new File(archivePath).bytes();
-    const entries = this.parseZipEntries(bytes);
+    const handle = new File(archivePath).open();
+    try {
+      const entries = await this.parseZipEntries(handle);
 
-    for (let i = 0; i < entries.length; i++) {
-      assertNotAborted(options?.signal);
-      const entry = entries[i];
-      if (!entry) continue;
-      if (!isValidArchiveEntryPath(entry.entryPath)) {
-        throw new PersistenceError(
-          'VALIDATION_ERROR',
-          `Rejected unsafe archive entry: ${entry.entryPath}`,
-        );
+      for (let i = 0; i < entries.length; i++) {
+        assertNotAborted(options?.signal);
+        const entry = entries[i];
+        if (!entry) continue;
+        if (!isValidArchiveEntryPath(entry.entryPath)) {
+          throw new PersistenceError(
+            'VALIDATION_ERROR',
+            `Rejected unsafe archive entry: ${entry.entryPath}`,
+          );
+        }
+
+        handle.offset = entry.dataOffset;
+        const data = await handle.readBytes(entry.size);
+        if (crc32(data) !== entry.crc) {
+          throw new PersistenceError(
+            'VALIDATION_ERROR',
+            `CRC32 check failed for archive entry: ${entry.entryPath}`,
+          );
+        }
+
+        const destPath = `${normalizedStaging}/${entry.entryPath}`;
+        const parentDirPath = destPath.slice(0, destPath.lastIndexOf('/'));
+        const parentDir = new Directory(parentDirPath);
+        if (!parentDir.exists) {
+          parentDir.create({ intermediates: true });
+        }
+
+        const outFile = new File(destPath);
+        await outFile.write(data);
+
+        options?.onProgress?.({
+          completedEntries: i + 1,
+          totalEntries: entries.length,
+          currentEntry: entry.entryPath,
+        });
       }
-
-      const data = bytes.subarray(entry.dataOffset, entry.dataOffset + entry.size);
-      if (crc32(data) !== entry.crc) {
-        throw new PersistenceError(
-          'VALIDATION_ERROR',
-          `CRC32 check failed for archive entry: ${entry.entryPath}`,
-        );
-      }
-
-      const destPath = `${normalizedStaging}/${entry.entryPath}`;
-      const parentDirPath = destPath.slice(0, destPath.lastIndexOf('/'));
-      const parentDir = new Directory(parentDirPath);
-      if (!parentDir.exists) {
-        parentDir.create({ intermediates: true });
-      }
-
-      const outFile = new File(destPath);
-      outFile.write(data);
-
-      options?.onProgress?.({
-        completedEntries: i + 1,
-        totalEntries: entries.length,
-        currentEntry: entry.entryPath,
-      });
+    } finally {
+      handle.close();
     }
   }
 }

@@ -125,6 +125,79 @@ export class PhotoRepository {
     return created;
   }
 
+  async isFavorite(id: string): Promise<boolean> {
+    const row = await this.db.getFirstAsync<{ is_favorite: number }>(
+      'SELECT is_favorite FROM photos WHERE id = ?;',
+      [id],
+    );
+    return row?.is_favorite === 1;
+  }
+
+  async setFavorite(id: string, favorite: boolean): Promise<void> {
+    await this.db.runAsync('UPDATE photos SET is_favorite = ? WHERE id = ?;', [
+      favorite ? 1 : 0,
+      id,
+    ]);
+  }
+
+  /** Newest first, limited so a large library stays responsive. */
+  async search(query: string, favoritesOnly: boolean) {
+    const like = `%${query}%`;
+    return this.db.getAllAsync<{ id: string; date: string; path: string }>(
+      `SELECT p.id AS id, p.assigned_local_date AS date, m.relative_path AS path
+       FROM photos p
+       JOIN media_assets m ON m.id = p.original_asset_id
+       JOIN collections c ON c.id = p.collection_id
+       WHERE c.archived_at IS NULL
+         AND (? = 0 OR p.is_favorite = 1)
+         AND (c.name LIKE ? OR p.assigned_local_date LIKE ?
+              OR IFNULL(p.tags, '') LIKE ? OR IFNULL(p.note, '') LIKE ? OR IFNULL(p.mood, '') LIKE ?)
+       ORDER BY p.assigned_local_date DESC
+       LIMIT 300;`,
+      [favoritesOnly ? 1 : 0, like, like, like, like, like],
+    );
+  }
+
+  async getTags(id: string): Promise<string> {
+    const row = await this.db.getFirstAsync<{ tags: string | null }>(
+      'SELECT tags FROM photos WHERE id = ?;',
+      [id],
+    );
+    return row?.tags ?? '';
+  }
+
+  async setTags(id: string, tags: string): Promise<void> {
+    await this.db.runAsync('UPDATE photos SET tags = ? WHERE id = ?;', [tags.trim() || null, id]);
+  }
+
+  async movePhotos(ids: readonly string[], collectionId: string): Promise<void> {
+    await this.db.withTransactionAsync(async () => {
+      for (const id of ids) {
+        // A moved photo must not stay as the old collection's cover.
+        await this.db.runAsync(
+          'UPDATE collections SET cover_photo_id = NULL WHERE cover_photo_id = ?;',
+          [id],
+        );
+        await this.db.runAsync('UPDATE photos SET collection_id = ? WHERE id = ?;', [
+          collectionId,
+          id,
+        ]);
+      }
+    });
+  }
+
+  async getNote(id: string): Promise<{ note: string | null; mood: string | null }> {
+    const row = await this.db.getFirstAsync<{ note: string | null; mood: string | null }>(
+      'SELECT note, mood FROM photos WHERE id = ?;',
+      [id],
+    );
+    return row ?? { note: null, mood: null };
+  }
+
+  async setNote(id: string, note: string | null, mood: string | null): Promise<void> {
+    await this.db.runAsync('UPDATE photos SET note = ?, mood = ? WHERE id = ?;', [note, mood, id]);
+  }
+
   async findMediaAssetById(id: MediaAssetId): Promise<MediaAsset | null> {
     const row = await this.db.getFirstAsync<MediaAssetRow>(
       'SELECT * FROM media_assets WHERE id = ?;',

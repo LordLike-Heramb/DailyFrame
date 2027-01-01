@@ -1,4 +1,8 @@
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import { GhostOverlay } from '@/design-system/components/GhostOverlay';
+import { friendlyMessage } from '@/shared/friendlyMessage';
+import { isDateInCollection } from '@/domain/calendar/collectionDates';
+import { todayInTimezone } from '@/domain/value-objects/LocalDate';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -43,7 +47,7 @@ export default function CameraScreen() {
     }, []),
   );
   const isAppActive = useAppActiveState();
-  const { colors, space, typography } = useThemeTokens();
+  const { colors, preferences, space, typography } = useThemeTokens();
   const persistence = usePersistence();
 
   const permission = useVisionCameraPermission();
@@ -52,11 +56,10 @@ export default function CameraScreen() {
   const photoOutput = useVisionPhotoOutput();
   const capabilities = useMemo(() => extractCameraCapabilities(device), [device]);
 
-  const [flashMode, setFlashMode] = useState<CameraFlashMode>('off');
+  const [flashMode, setFlashMode] = useState<CameraFlashMode>(preferences?.defaultFlash ?? 'off');
   const [zoom, setZoom] = useState<number>(1);
   const [exposure, setExposure] = useState<number>(0);
   const [isCapturing, setIsCapturing] = useState(false);
-  const [isCameraWarmedUp, setIsCameraWarmedUp] = useState(false);
   const [sessionError, setSessionError] = useState<CameraSessionError | null>(null);
   const [captureFeedback, setCaptureFeedback] = useState<string | null>(null);
   const [capturedCount, setCapturedCount] = useState<number>(0);
@@ -67,6 +70,7 @@ export default function CameraScreen() {
   );
   const isLockedToCollection = Boolean(rawCollectionId);
 
+  const [isStarted, setIsStarted] = useState(false);
   const captureInFlightRef = useRef(false);
 
   useEffect(() => {
@@ -109,19 +113,6 @@ export default function CameraScreen() {
 
   const isCameraActive = lifecycleStatus === 'ready';
 
-  useEffect(() => {
-    if (!isCameraActive) {
-      return;
-    }
-    const timer = setTimeout(() => {
-      setIsCameraWarmedUp(true);
-    }, 350);
-    return () => {
-      clearTimeout(timer);
-      setIsCameraWarmedUp(false);
-    };
-  }, [isCameraActive]);
-
   const handleClose = useCallback(() => {
     if (router.canGoBack()) {
       router.back();
@@ -136,9 +127,16 @@ export default function CameraScreen() {
     if (
       captureInFlightRef.current ||
       !isCameraActive ||
+      !isStarted ||
       !selectedCollection ||
       !persistence.isReady
     ) {
+      return;
+    }
+
+    const captureDate = todayInTimezone(selectedCollection.timezoneId);
+    if (!isDateInCollection(selectedCollection, captureDate)) {
+      setCaptureFeedback(`Today is not one of the dates in ${selectedCollection.name}`);
       return;
     }
 
@@ -162,7 +160,8 @@ export default function CameraScreen() {
           : `Saved to ${selectedCollection.name}`,
       );
     } catch (error) {
-      const message = error instanceof Error ? error.message : 'Failed to capture photo.';
+      const message =
+        error instanceof Error ? friendlyMessage(error.message) : 'Failed to capture photo.';
       setCaptureFeedback(message);
     } finally {
       captureInFlightRef.current = false;
@@ -170,6 +169,7 @@ export default function CameraScreen() {
     }
   }, [
     isCameraActive,
+    isStarted,
     selectedCollection,
     persistence.isReady,
     persistence.photoImportService,
@@ -317,21 +317,30 @@ export default function CameraScreen() {
   return (
     <View style={[styles.root, { backgroundColor: colors.background }]}>
       {device ? (
-        <VisionCameraView
-          style={StyleSheet.absoluteFill}
-          device={device}
-          isActive={isCameraActive}
-          outputs={[photoOutput]}
-          zoom={effectiveZoom}
-          exposure={capabilities.supportsExposure ? effectiveExposure : undefined}
-          onError={(err) => {
-            setSessionError({
-              code: 'CAMERA_ERROR',
-              message: err.message,
-              recoverable: true,
-            });
-          }}
-        />
+        <>
+          <VisionCameraView
+            style={StyleSheet.absoluteFill}
+            device={device}
+            isActive={isCameraActive}
+            outputs={[photoOutput]}
+            onStarted={() => setIsStarted(true)}
+            onStopped={() => setIsStarted(false)}
+            zoom={isStarted ? effectiveZoom : undefined}
+            exposure={isStarted && capabilities.supportsExposure ? effectiveExposure : undefined}
+            onError={(err) => {
+              // Transient: a control was applied while the session was stopping.
+              if (err.message.includes('Camera is not active')) return;
+              setSessionError({
+                code: 'CAMERA_ERROR',
+                message: friendlyMessage(err.message),
+                recoverable: true,
+              });
+            }}
+          />
+          {selectedCollection ? (
+            <GhostOverlay key={selectedCollection.id} collectionId={selectedCollection.id} />
+          ) : null}
+        </>
       ) : null}
 
       {/* Top bar */}

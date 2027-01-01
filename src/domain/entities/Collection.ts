@@ -9,6 +9,7 @@ export interface Collection {
   readonly collectionType: CollectionType;
   readonly startDate: string | null;
   readonly endDate: string | null;
+  readonly selectedDates?: readonly string[] | null;
   readonly timezoneId: string;
   readonly coverPhotoId: PhotoId | null;
   readonly reminderEnabled: boolean;
@@ -29,12 +30,16 @@ export interface CreateCollectionInput {
   readonly collectionType: CollectionType;
   readonly startDate?: string | null;
   readonly endDate?: string | null;
+  readonly selectedDates?: readonly string[] | null;
   readonly timezoneId: string;
   readonly reminderEnabled?: boolean;
   readonly reminderLocalTime?: string | null;
 }
 
 export interface UpdateCollectionInput {
+  readonly startDate?: string | null;
+  readonly endDate?: string | null;
+  readonly selectedDates?: readonly string[] | null;
   readonly name?: string;
   readonly description?: string | null;
 }

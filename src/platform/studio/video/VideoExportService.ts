@@ -38,7 +38,7 @@ export class ExpoVideoExportFileSystem implements VideoExportFileSystem {
   async moveFile(fromPath: string, toPath: string): Promise<void> {
     const source = new File(fromPath);
     const dest = new File(toPath);
-    source.move(dest);
+    await source.move(dest);
   }
 
   async deleteFileIfExists(filePath: string): Promise<void> {

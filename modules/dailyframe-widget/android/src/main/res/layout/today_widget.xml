@@ -1,0 +1,10 @@
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  android:id="@+id/widget_root" android:layout_width="match_parent"
+  android:layout_height="match_parent" android:background="#1B1F21">
+  <ImageView android:id="@+id/widget_photo" android:layout_width="match_parent"
+    android:layout_height="match_parent" android:scaleType="centerCrop"
+    android:contentDescription="Today's photo" />
+  <TextView android:id="@+id/widget_text" android:layout_width="match_parent"
+    android:layout_height="match_parent" android:gravity="center"
+    android:text="No photo today yet" android:textColor="#FFFFFF" />
+</FrameLayout>

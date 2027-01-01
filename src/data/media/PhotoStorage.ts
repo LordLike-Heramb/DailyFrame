@@ -50,7 +50,7 @@ export class ExpoFileSystemAdapter implements FileSystemAdapter {
     try {
       const source = new File(fromUri);
       const dest = new File(toPath);
-      source.copy(dest);
+      await source.copy(dest);
     } catch {
       await LegacyFileSystem.copyAsync({ from: fromUri, to: toPath });
     }
@@ -59,7 +59,7 @@ export class ExpoFileSystemAdapter implements FileSystemAdapter {
   async moveFile(fromPath: string, toPath: string): Promise<void> {
     const source = new File(fromPath);
     const dest = new File(toPath);
-    source.move(dest);
+    await source.move(dest);
   }
 
   async deleteFile(filePath: string): Promise<void> {

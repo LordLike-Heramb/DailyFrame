@@ -30,7 +30,7 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="calendar"
         options={{
-          title: 'Calendar',
+          title: 'Stats',
           tabBarIcon: ({ color, focused }) => (
             <TabIcon name="calendar" color={String(color)} focused={focused} />
           ),

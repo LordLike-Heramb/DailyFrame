@@ -2,9 +2,12 @@ import { File, Paths } from 'expo-file-system';
 import React, { createContext, useCallback, useContext, useMemo, useState } from 'react';
 import { useColorScheme } from 'react-native';
 
+import type { BackgroundStyle } from './components/AnimatedBackdrop';
+import { DAISY_THEMES } from './tokens/themes';
 import { darkColors, lightColors, type ColorTokens } from './tokens/colors';
 
-export type ThemePresetId = 'sage' | 'midnight' | 'amber' | 'rose';
+export type ThemePresetId = string;
+type BaseThemeId = 'sage' | 'midnight' | 'amber' | 'rose';
 export type AppearanceMode = 'system' | 'dark' | 'light';
 
 export interface ThemePresetMeta {
@@ -18,10 +21,11 @@ export const THEME_PRESETS: readonly ThemePresetMeta[] = [
   { id: 'midnight', label: 'Midnight', swatch: '#7C8CFF' },
   { id: 'amber', label: 'Amber', swatch: '#E0A458' },
   { id: 'rose', label: 'Rose', swatch: '#E08E9D' },
+  ...DAISY_THEMES.map((t) => ({ id: t.id, label: t.label, swatch: t.colors.accent })),
 ];
 
 const PRESET_OVERRIDES: Record<
-  ThemePresetId,
+  BaseThemeId,
   {
     dark: Partial<ColorTokens>;
     light: Partial<ColorTokens>;
@@ -89,6 +93,10 @@ export interface UserPreferences {
   appearanceMode: AppearanceMode;
   displayName: string;
   ambientBlurEnabled: boolean;
+  backgroundStyle: BackgroundStyle;
+  backgroundImage: string | null;
+  appLock: boolean;
+  defaultFlash: 'off' | 'auto' | 'on';
 }
 
 const DEFAULT_PREFERENCES: UserPreferences = {
@@ -96,6 +104,10 @@ const DEFAULT_PREFERENCES: UserPreferences = {
   appearanceMode: 'system',
   displayName: '',
   ambientBlurEnabled: true,
+  backgroundStyle: 'flow',
+  backgroundImage: null,
+  appLock: false,
+  defaultFlash: 'off',
 };
 
 interface ThemeContextValue {
@@ -106,6 +118,7 @@ interface ThemeContextValue {
   setAppearanceMode: (mode: AppearanceMode) => void;
   setDisplayName: (name: string) => void;
   setAmbientBlurEnabled: (enabled: boolean) => void;
+  updatePreferences: (patch: Partial<UserPreferences>) => void;
 }
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
@@ -156,16 +169,21 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     [persistPreferences],
   );
 
-  const isDark =
+  const daisy = DAISY_THEMES.find((t) => t.id === preferences.themePreset);
+  const systemOrChosenDark =
     preferences.appearanceMode === 'system'
       ? systemScheme === 'dark'
       : preferences.appearanceMode === 'dark';
+  // The extra themes are designed as either light or dark, so they ignore the mode.
+  const isDark = daisy ? daisy.isDark : systemOrChosenDark;
 
   const colors = useMemo<ColorTokens>(() => {
+    if (daisy) return daisy.colors;
     const base = isDark ? darkColors : lightColors;
-    const overrides = PRESET_OVERRIDES[preferences.themePreset]?.[isDark ? 'dark' : 'light'] ?? {};
+    const overrides =
+      PRESET_OVERRIDES[preferences.themePreset as BaseThemeId]?.[isDark ? 'dark' : 'light'] ?? {};
     return { ...base, ...overrides };
-  }, [isDark, preferences.themePreset]);
+  }, [daisy, isDark, preferences.themePreset]);
 
   const value = useMemo<ThemeContextValue>(
     () => ({
@@ -176,6 +194,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       setAppearanceMode: (appearanceMode) => updatePreferences({ appearanceMode }),
       setDisplayName: (displayName) => updatePreferences({ displayName }),
       setAmbientBlurEnabled: (ambientBlurEnabled) => updatePreferences({ ambientBlurEnabled }),
+      updatePreferences,
     }),
     [colors, isDark, preferences, updatePreferences],
   );

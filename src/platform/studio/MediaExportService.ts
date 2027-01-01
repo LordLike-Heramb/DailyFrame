@@ -37,7 +37,7 @@ export class ExpoExportFileWriter implements ExportFileWriter {
     }
     const filePath = `${dirPath}/${fileName}`;
     const file = new File(filePath);
-    file.write(bytes);
+    await file.write(bytes);
     return filePath;
   }
 }

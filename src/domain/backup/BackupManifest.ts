@@ -1,7 +1,7 @@
 export const BACKUP_FORMAT_VERSION = 1;
 export const MIN_SUPPORTED_BACKUP_FORMAT_VERSION = 1;
 export const MAX_SUPPORTED_BACKUP_FORMAT_VERSION = 1;
-export const MAX_SUPPORTED_SCHEMA_VERSION = 5;
+export const MAX_SUPPORTED_SCHEMA_VERSION = 9;
 
 export interface BackupDatabaseManifest {
   readonly path: 'database/snapshot.json';

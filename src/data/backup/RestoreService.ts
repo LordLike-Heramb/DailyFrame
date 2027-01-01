@@ -41,7 +41,7 @@ export class ExpoRestoreFileMover implements RestoreFileMover {
     if (dest.exists) {
       dest.delete();
     }
-    new File(fromPath).copy(dest);
+    await new File(fromPath).copy(dest);
   }
 
   async readText(filePath: string): Promise<string> {
@@ -178,8 +178,6 @@ export class RestoreService {
         message: 'Committing restored database and media...',
       });
 
-      await this.commitDatabaseSnapshot(snapshot);
-
       for (const media of inspection.manifest.media) {
         const stagedPath = `${stagingDir}/${media.relativePath}`;
         const destPath = `${this.baseDir}/${media.relativePath}`;
@@ -187,6 +185,9 @@ export class RestoreService {
         await this.fs.ensureDirectory(parentDir);
         await this.mover.copyFile(stagedPath, destPath);
       }
+
+      // Last step: the database only changes once every file is in place.
+      await this.commitDatabaseSnapshot(snapshot);
 
       options?.onProgress?.({
         phase: 'complete',
@@ -203,26 +204,23 @@ export class RestoreService {
 
   private async commitDatabaseSnapshot(snapshot: DatabaseSnapshot): Promise<void> {
     await this.db.withTransactionAsync(async () => {
-      await this.db.execAsync('PRAGMA foreign_keys = OFF;');
-      try {
-        await this.db.runAsync('DELETE FROM video_project_items;');
-        await this.db.runAsync('DELETE FROM video_projects;');
-        await this.db.runAsync('DELETE FROM collage_projects;');
-        await this.db.runAsync('DELETE FROM edit_projects;');
-        await this.db.runAsync('DELETE FROM photos;');
-        await this.db.runAsync('DELETE FROM media_assets;');
-        await this.db.runAsync('DELETE FROM collections;');
+      // foreign_keys cannot be toggled inside a transaction; defer the checks to commit instead.
+      await this.db.execAsync('PRAGMA defer_foreign_keys = ON;');
+      await this.db.runAsync('DELETE FROM video_project_items;');
+      await this.db.runAsync('DELETE FROM video_projects;');
+      await this.db.runAsync('DELETE FROM collage_projects;');
+      await this.db.runAsync('DELETE FROM edit_projects;');
+      await this.db.runAsync('DELETE FROM photos;');
+      await this.db.runAsync('DELETE FROM media_assets;');
+      await this.db.runAsync('DELETE FROM collections;');
 
-        await this.insertRows('collections', snapshot.collections);
-        await this.insertRows('media_assets', snapshot.media_assets);
-        await this.insertRows('photos', snapshot.photos);
-        await this.insertRows('edit_projects', snapshot.edit_projects);
-        await this.insertRows('collage_projects', snapshot.collage_projects);
-        await this.insertRows('video_projects', snapshot.video_projects);
-        await this.insertRows('video_project_items', snapshot.video_project_items);
-      } finally {
-        await this.db.execAsync('PRAGMA foreign_keys = ON;');
-      }
+      await this.insertRows('collections', snapshot.collections);
+      await this.insertRows('media_assets', snapshot.media_assets);
+      await this.insertRows('photos', snapshot.photos);
+      await this.insertRows('edit_projects', snapshot.edit_projects);
+      await this.insertRows('collage_projects', snapshot.collage_projects);
+      await this.insertRows('video_projects', snapshot.video_projects);
+      await this.insertRows('video_project_items', snapshot.video_project_items);
     });
   }
 

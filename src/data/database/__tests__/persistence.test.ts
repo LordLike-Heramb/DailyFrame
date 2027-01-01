@@ -122,7 +122,7 @@ describe('Persistence layer', () => {
   it('enables foreign keys and runs migrations idempotently', async () => {
     const db = new InMemoryDatabaseExecutor();
     const firstRun = await runMigrations(db);
-    expect(firstRun).toEqual([1, 2, 3, 4, 5]);
+    expect(firstRun).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]);
     expect(db.executedSql[0]).toBe('PRAGMA foreign_keys = ON;');
 
     const secondRun = await runMigrations(db);

@@ -1,4 +1,14 @@
 import { Image } from 'expo-image';
+import { BackupReminder } from '@/design-system/components/BackupReminder';
+import type { Href } from 'expo-router';
+import { OnThisDay } from '@/design-system/components/OnThisDay';
+import { friendlyMessage } from '@/shared/friendlyMessage';
+import {
+  CollectionDatesField,
+  type DatesValue,
+} from '@/design-system/components/CollectionDatesField';
+import { describeDates, periodRange } from '@/domain/calendar/collectionDates';
+import { todayInTimezone } from '@/domain/value-objects/LocalDate';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import {
@@ -38,8 +48,8 @@ export default function CollectionsScreen() {
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [collectionType, setCollectionType] = useState<CollectionType>('album');
-  const [customStartDate, setCustomStartDate] = useState('');
-  const [customEndDate, setCustomEndDate] = useState('');
+  const [dates, setDates] = useState<DatesValue | null>(null);
+  const today = todayInTimezone(Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC');
   const [createError, setCreateError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -51,7 +61,7 @@ export default function CollectionsScreen() {
       const list = await collectionRepo.listWithStats();
       setCollections(list);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load collections');
+      setError(err instanceof Error ? friendlyMessage(err.message) : 'Failed to load collections');
     } finally {
       setLoading(false);
     }
@@ -70,37 +80,26 @@ export default function CollectionsScreen() {
       return;
     }
 
-    if (collectionType === 'custom') {
-      const dateRe = /^\d{4}-\d{2}-\d{2}$/;
-      if (customStartDate.trim() && !dateRe.test(customStartDate.trim())) {
-        setCreateError('Start date must be YYYY-MM-DD');
-        return;
-      }
-      if (customEndDate.trim() && !dateRe.test(customEndDate.trim())) {
-        setCreateError('End date must be YYYY-MM-DD');
-        return;
-      }
-      if (
-        customStartDate.trim() &&
-        customEndDate.trim() &&
-        customStartDate.trim() > customEndDate.trim()
-      ) {
-        setCreateError('Start date must be on or before end date');
-        return;
-      }
+    const chosen = dates?.startDate || dates?.selectedDates?.length;
+    if (collectionType === 'custom' && (!chosen || (!dates.selectedDates && !dates.endDate))) {
+      setCreateError('Choose a start and end day, or pick at least one day.');
+      return;
     }
 
     setSaving(true);
     try {
       const timezoneId = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
-      const customRangeNote =
-        collectionType === 'custom' && (customStartDate.trim() || customEndDate.trim())
-          ? `Dates: ${customStartDate.trim() || '...'} to ${customEndDate.trim() || '...'}`
-          : '';
-      const finalDescription = [description.trim(), customRangeNote].filter(Boolean).join(' · ');
       const created = await collectionRepo.create({
         name: name.trim(),
-        description: finalDescription || null,
+        description: description.trim() || null,
+        ...(collectionType === 'album'
+          ? {}
+          : (dates ??
+            periodRange(
+              collectionType === 'yearly' ? 'yearly' : 'monthly',
+              Number(today.slice(0, 4)),
+              Number(today.slice(5, 7)),
+            ))),
         collectionType,
         timezoneId,
       });
@@ -108,12 +107,13 @@ export default function CollectionsScreen() {
       setName('');
       setDescription('');
       setCollectionType('album');
-      setCustomStartDate('');
-      setCustomEndDate('');
+      setDates(null);
       await loadCollections();
       router.push(`/collections/${created.id}`);
     } catch (err) {
-      setCreateError(err instanceof Error ? err.message : 'Failed to create collection');
+      setCreateError(
+        err instanceof Error ? friendlyMessage(err.message) : 'Failed to create collection',
+      );
     } finally {
       setSaving(false);
     }
@@ -179,10 +179,34 @@ export default function CollectionsScreen() {
           <PlaceholderState
             badge="Empty"
             title="No collections yet"
-            description="Tap New to create your first album, monthly, yearly, or custom collection."
+            description={
+              '1. Tap New and pick a collection type.\n2. Open it and add a photo, or use Camera.\n3. Set a daily reminder, and back up from Settings.'
+            }
           />
         ) : (
           <FlatList
+            ListHeaderComponent={
+              <>
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => router.push('/search' as Href)}
+                  style={{ paddingVertical: space[3] }}
+                >
+                  <Text style={[typography.button, { color: colors.accent }]}>
+                    Search and favourites
+                  </Text>
+                </Pressable>
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => router.push('/recap' as Href)}
+                  style={{ paddingVertical: space[3] }}
+                >
+                  <Text style={[typography.button, { color: colors.accent }]}>Year in review</Text>
+                </Pressable>
+                <BackupReminder />
+                <OnThisDay />
+              </>
+            }
             data={collections}
             keyExtractor={(item) => item.id}
             contentContainerStyle={{ gap: space[3], paddingBottom: space[6] }}
@@ -256,8 +280,8 @@ export default function CollectionsScreen() {
                       </Text>
                     ) : null}
                     <Text style={[typography.caption, { color: colors.textSecondary }]}>
-                      {item.photoCount} {item.photoCount === 1 ? 'photo' : 'photos'} · Created{' '}
-                      {item.createdAt.slice(0, 10)}
+                      {item.photoCount} {item.photoCount === 1 ? 'photo' : 'photos'} ·{' '}
+                      {describeDates(item)}
                     </Text>
                   </View>
                 </Pressable>
@@ -332,7 +356,10 @@ export default function CollectionsScreen() {
                   return (
                     <Pressable
                       key={t.value}
-                      onPress={() => setCollectionType(t.value)}
+                      onPress={() => {
+                        setCollectionType(t.value);
+                        setDates(null);
+                      }}
                       style={[
                         styles.typeChip,
                         {
@@ -357,52 +384,12 @@ export default function CollectionsScreen() {
               </View>
             </View>
 
-            {collectionType === 'custom' ? (
-              <View style={{ flexDirection: 'row', gap: space[2] }}>
-                <View style={{ flex: 1, gap: space[1] }}>
-                  <Text style={[typography.caption, { color: colors.textSecondary }]}>
-                    Start date (YYYY-MM-DD)
-                  </Text>
-                  <TextInput
-                    value={customStartDate}
-                    onChangeText={setCustomStartDate}
-                    placeholder="2026-01-01"
-                    placeholderTextColor={colors.textSecondary}
-                    style={[
-                      styles.input,
-                      typography.bodySmall,
-                      {
-                        color: colors.textPrimary,
-                        borderColor: colors.border,
-                        borderRadius: radius.control,
-                        padding: space[2],
-                      },
-                    ]}
-                  />
-                </View>
-                <View style={{ flex: 1, gap: space[1] }}>
-                  <Text style={[typography.caption, { color: colors.textSecondary }]}>
-                    End date (YYYY-MM-DD)
-                  </Text>
-                  <TextInput
-                    value={customEndDate}
-                    onChangeText={setCustomEndDate}
-                    placeholder="2026-12-31"
-                    placeholderTextColor={colors.textSecondary}
-                    style={[
-                      styles.input,
-                      typography.bodySmall,
-                      {
-                        color: colors.textPrimary,
-                        borderColor: colors.border,
-                        borderRadius: radius.control,
-                        padding: space[2],
-                      },
-                    ]}
-                  />
-                </View>
-              </View>
-            ) : null}
+            <CollectionDatesField
+              key={collectionType}
+              type={collectionType}
+              today={today}
+              onChange={setDates}
+            />
 
             {createError ? (
               <Text style={[typography.bodySmall, { color: colors.danger }]}>{createError}</Text>
@@ -453,8 +440,8 @@ const styles = StyleSheet.create({
   headerRow: { flexDirection: 'row', alignItems: 'center' },
   center: { flex: 1, justifyContent: 'center', alignItems: 'center' },
   card: { flexDirection: 'row', borderWidth: 1, alignItems: 'center' },
-  cover: { width: 72, height: 72 },
-  coverPlaceholder: { width: 72, height: 72, justifyContent: 'center', alignItems: 'center' },
+  cover: { width: 96, height: 96 },
+  coverPlaceholder: { width: 96, height: 96, justifyContent: 'center', alignItems: 'center' },
   cardMetaRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   typePill: {},
   primaryButton: { justifyContent: 'center', alignItems: 'center' },

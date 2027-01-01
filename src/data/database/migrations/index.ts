@@ -1,4 +1,8 @@
 import type { DatabaseExecutor } from '../types';
+import { photoTagsMigration } from './009_photo_tags';
+import { photoFavoritesMigration } from './008_photo_favorites';
+import { photoNotesMigration } from './007_photo_notes';
+import { collectionSelectedDatesMigration } from './006_collection_selected_dates';
 import { initialSchemaMigration, type Migration } from './001_initial_schema';
 import { collectionDescriptionMigration } from './002_collection_description';
 import { collectionAlbumTypeMigration } from './003_collection_album_type';
@@ -11,6 +15,10 @@ const MIGRATIONS: readonly Migration[] = [
   collectionAlbumTypeMigration,
   studioProjectsMigration,
   videoProjectsMigration,
+  collectionSelectedDatesMigration,
+  photoNotesMigration,
+  photoFavoritesMigration,
+  photoTagsMigration,
 ];
 
 export async function runMigrations(
