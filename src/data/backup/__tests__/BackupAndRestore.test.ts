@@ -90,7 +90,11 @@ class InMemoryArchiveAdapter implements BackupArchiveAdapter {
     entries: readonly ArchiveEntryInput[],
     outputArchivePath: string,
     options?: {
-      onProgress?: (p: { completedEntries: number; totalEntries: number; currentEntry: string }) => void;
+      onProgress?: (p: {
+        completedEntries: number;
+        totalEntries: number;
+        currentEntry: string;
+      }) => void;
       signal?: AbortSignal;
     },
   ): Promise<number> {
@@ -103,7 +107,10 @@ class InMemoryArchiveAdapter implements BackupArchiveAdapter {
       const entry = entries[i];
       if (!entry) continue;
       if (!isValidArchiveEntryPath(entry.entryPath)) {
-        throw new PersistenceError('VALIDATION_ERROR', `Invalid archive entry path: ${entry.entryPath}`);
+        throw new PersistenceError(
+          'VALIDATION_ERROR',
+          `Invalid archive entry path: ${entry.entryPath}`,
+        );
       }
       const bytes =
         entry.bytes ??
@@ -156,7 +163,11 @@ class InMemoryArchiveAdapter implements BackupArchiveAdapter {
     archivePath: string,
     stagingDir: string,
     options?: {
-      onProgress?: (p: { completedEntries: number; totalEntries: number; currentEntry: string }) => void;
+      onProgress?: (p: {
+        completedEntries: number;
+        totalEntries: number;
+        currentEntry: string;
+      }) => void;
       signal?: AbortSignal;
     },
   ): Promise<void> {
@@ -208,7 +219,9 @@ function createMockDb(initialData?: Partial<Record<string, Record<string, unknow
   tables: Record<string, Record<string, unknown>[]>;
 } {
   const tables: Record<string, Record<string, unknown>[]> = {
-    schema_migrations: [{ version: 5, name: '005_video_projects', applied_at: '2026-01-01T00:00:00Z' }],
+    schema_migrations: [
+      { version: 5, name: '005_video_projects', applied_at: '2026-01-01T00:00:00Z' },
+    ],
     collections: initialData?.collections ?? [],
     media_assets: initialData?.media_assets ?? [],
     photos: initialData?.photos ?? [],

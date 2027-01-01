@@ -27,7 +27,9 @@ describe('NativeVideoRendererAdapter', () => {
   });
 
   it('forwards progress events and resolves native render result', async () => {
-    let listener: ((event: { progress: number; currentSegmentIndex: number; totalSegments: number }) => void) | null = null;
+    let listener:
+      | ((event: { progress: number; currentSegmentIndex: number; totalSegments: number }) => void)
+      | null = null;
     const remove = jest.fn();
 
     const mockModule: DailyframeVideoRendererNativeModule = {

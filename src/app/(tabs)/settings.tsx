@@ -20,11 +20,7 @@ import { BackupService, type BackupProgress } from '@/data/backup/BackupService'
 import { RestoreService, type RestoreProgress } from '@/data/backup/RestoreService';
 import { initializeDatabase } from '@/data/database/client';
 import { ScreenContainer } from '@/design-system/components/ScreenContainer';
-import {
-  THEME_PRESETS,
-  useThemeContext,
-  type AppearanceMode,
-} from '@/design-system/ThemeProvider';
+import { THEME_PRESETS, useThemeContext, type AppearanceMode } from '@/design-system/ThemeProvider';
 import { useThemeTokens } from '@/design-system/hooks/useThemeTokens';
 import { BACKUP_FORMAT_VERSION } from '@/domain/backup/BackupManifest';
 import { getAppConfig } from '@/shared/config/env';
@@ -367,9 +363,7 @@ export default function SettingsScreen() {
 
           <Text style={[typography.caption, { color: colors.textSecondary }]}>
             Last backup:{' '}
-            {metadata.lastBackupAt
-              ? new Date(metadata.lastBackupAt).toLocaleString()
-              : 'Never'}
+            {metadata.lastBackupAt ? new Date(metadata.lastBackupAt).toLocaleString() : 'Never'}
           </Text>
 
           {activeProgress ? (

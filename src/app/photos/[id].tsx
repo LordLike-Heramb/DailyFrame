@@ -99,7 +99,9 @@ export default function PhotoDetailScreen() {
           {photo ? (
             <View style={[styles.topActions, { gap: space[2] }]}>
               <Pressable
-                onPress={() => router.push({ pathname: '/studio/edit/[photoId]', params: { photoId: photo.id } })}
+                onPress={() =>
+                  router.push({ pathname: '/studio/edit/[photoId]', params: { photoId: photo.id } })
+                }
                 style={styles.navBtn}
               >
                 <Text style={[typography.button, { color: colors.accent }]}>Edit</Text>

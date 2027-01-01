@@ -176,7 +176,10 @@ export default function VideoProjectDetailScreen() {
           </Text>
           <Pressable
             onPress={() => router.back()}
-            style={[styles.button, { backgroundColor: colors.accent, borderRadius: radius.control }]}
+            style={[
+              styles.button,
+              { backgroundColor: colors.accent, borderRadius: radius.control },
+            ]}
           >
             <Text style={[typography.button, { color: '#FFFFFF' }]}>Back</Text>
           </Pressable>
@@ -234,7 +237,9 @@ export default function VideoProjectDetailScreen() {
                   { borderColor: colors.border, borderWidth: 1, borderRadius: radius.control },
                 ]}
               >
-                <Text style={[typography.button, { color: colors.textPrimary }]}>Cancel Export</Text>
+                <Text style={[typography.button, { color: colors.textPrimary }]}>
+                  Cancel Export
+                </Text>
               </Pressable>
             </View>
           ) : (

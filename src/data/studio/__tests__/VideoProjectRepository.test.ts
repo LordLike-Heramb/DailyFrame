@@ -42,8 +42,15 @@ function createMockVideoDb(): DatabaseExecutor {
           }
         }
       } else if (sql.startsWith('INSERT INTO video_project_items')) {
-        const [id, video_project_id, photo_id, sort_order, duration_ms, excluded, caption_override] =
-          params;
+        const [
+          id,
+          video_project_id,
+          photo_id,
+          sort_order,
+          duration_ms,
+          excluded,
+          caption_override,
+        ] = params;
         if (typeof id === 'string') {
           items.set(id, {
             id,

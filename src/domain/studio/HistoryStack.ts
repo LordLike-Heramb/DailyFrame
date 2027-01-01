@@ -20,7 +20,11 @@ export function canRedo<T>(stack: HistoryStack<T>): boolean {
   return stack.future.length > 0;
 }
 
-export function pushHistory<T>(stack: HistoryStack<T>, nextPresent: T, maxHistory = 50): HistoryStack<T> {
+export function pushHistory<T>(
+  stack: HistoryStack<T>,
+  nextPresent: T,
+  maxHistory = 50,
+): HistoryStack<T> {
   if (Object.is(stack.present, nextPresent)) {
     return stack;
   }

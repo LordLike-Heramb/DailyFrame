@@ -11,7 +11,12 @@ export type TransitionType = 'none' | 'fade' | 'cross-dissolve';
 export type VideoSourceScope =
   | { readonly kind: 'all' }
   | { readonly kind: 'collection'; readonly collectionId: CollectionId }
-  | { readonly kind: 'month'; readonly year: number; readonly month: number; readonly collectionId?: CollectionId }
+  | {
+      readonly kind: 'month';
+      readonly year: number;
+      readonly month: number;
+      readonly collectionId?: CollectionId;
+    }
   | { readonly kind: 'year'; readonly year: number; readonly collectionId?: CollectionId }
   | {
       readonly kind: 'dateRange';

@@ -38,8 +38,7 @@ export function filterPhotosByScope(
           return false;
         }
         return (
-          photo.assignedLocalDate >= scope.startDate &&
-          photo.assignedLocalDate <= scope.endDate
+          photo.assignedLocalDate >= scope.startDate && photo.assignedLocalDate <= scope.endDate
         );
       }
     }

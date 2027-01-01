@@ -1,7 +1,4 @@
-import {
-  DEFAULT_COLLAGE_PARAMETERS,
-  validateCollageParameters,
-} from '../CollageProject';
+import { DEFAULT_COLLAGE_PARAMETERS, validateCollageParameters } from '../CollageProject';
 
 describe('CollageProject validation', () => {
   it('clamps spacing, borderWidth, and validates hex backgroundColor', () => {

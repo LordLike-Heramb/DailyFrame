@@ -60,9 +60,7 @@ export function validateCropRect(rect: NormalizedCropRect): NormalizedCropRect {
 
 export function validateEditParameters(params: EditParameters): EditParameters {
   const validRotations = new Set([0, 90, 180, 270]);
-  const rotationDegrees = validRotations.has(params.rotationDegrees)
-    ? params.rotationDegrees
-    : 0;
+  const rotationDegrees = validRotations.has(params.rotationDegrees) ? params.rotationDegrees : 0;
 
   return {
     cropRect: validateCropRect(params.cropRect),

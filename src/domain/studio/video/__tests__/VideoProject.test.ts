@@ -1,8 +1,4 @@
-import {
-  DEFAULT_VIDEO_CONFIG,
-  getOutputDimensions,
-  validateVideoConfig,
-} from '../VideoProject';
+import { DEFAULT_VIDEO_CONFIG, getOutputDimensions, validateVideoConfig } from '../VideoProject';
 
 describe('VideoProject domain helpers', () => {
   it('clamps photo duration and transition duration', () => {

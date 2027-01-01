@@ -124,14 +124,27 @@ export default function CollageMakerScreen() {
     updateParams({ ...params, slots: nextSlots });
   }
 
-  function handleAdjustSlot(patch: { scaleDelta?: number; offsetXDelta?: number; offsetYDelta?: number }) {
+  function handleAdjustSlot(patch: {
+    scaleDelta?: number;
+    offsetXDelta?: number;
+    offsetYDelta?: number;
+  }) {
     const nextSlots = params.slots.map((slot) => {
       if (slot.slotIndex !== selectedSlotIndex) return slot;
       return {
         ...slot,
-        scale: Math.min(4, Math.max(1, Math.round((slot.scale + (patch.scaleDelta ?? 0)) * 10) / 10)),
-        offsetX: Math.min(1, Math.max(-1, Math.round((slot.offsetX + (patch.offsetXDelta ?? 0)) * 10) / 10)),
-        offsetY: Math.min(1, Math.max(-1, Math.round((slot.offsetY + (patch.offsetYDelta ?? 0)) * 10) / 10)),
+        scale: Math.min(
+          4,
+          Math.max(1, Math.round((slot.scale + (patch.scaleDelta ?? 0)) * 10) / 10),
+        ),
+        offsetX: Math.min(
+          1,
+          Math.max(-1, Math.round((slot.offsetX + (patch.offsetXDelta ?? 0)) * 10) / 10),
+        ),
+        offsetY: Math.min(
+          1,
+          Math.max(-1, Math.round((slot.offsetY + (patch.offsetYDelta ?? 0)) * 10) / 10),
+        ),
       };
     });
     updateParams({ ...params, slots: nextSlots });
@@ -151,7 +164,10 @@ export default function CollageMakerScreen() {
       await collageProjectRepo.save({ params });
       Alert.alert('Saved', 'Collage project saved.');
     } catch (error) {
-      Alert.alert('Save failed', error instanceof Error ? error.message : 'Unable to save collage.');
+      Alert.alert(
+        'Save failed',
+        error instanceof Error ? error.message : 'Unable to save collage.',
+      );
     } finally {
       setSaving(false);
     }
@@ -178,28 +194,41 @@ export default function CollageMakerScreen() {
             <Pressable
               disabled={!canUndo(history)}
               onPress={() => setHistory(undoHistory)}
-              style={[styles.pillBtn, { opacity: canUndo(history) ? 1 : 0.4, borderColor: colors.border }]}
+              style={[
+                styles.pillBtn,
+                { opacity: canUndo(history) ? 1 : 0.4, borderColor: colors.border },
+              ]}
             >
               <Text style={[typography.caption, { color: colors.textPrimary }]}>Undo</Text>
             </Pressable>
             <Pressable
               disabled={!canRedo(history)}
               onPress={() => setHistory(redoHistory)}
-              style={[styles.pillBtn, { opacity: canRedo(history) ? 1 : 0.4, borderColor: colors.border }]}
+              style={[
+                styles.pillBtn,
+                { opacity: canRedo(history) ? 1 : 0.4, borderColor: colors.border },
+              ]}
             >
               <Text style={[typography.caption, { color: colors.textPrimary }]}>Redo</Text>
             </Pressable>
             <Pressable
               disabled={saving}
               onPress={() => void handleSave()}
-              style={[styles.pillBtn, { backgroundColor: colors.accent, borderColor: colors.accent }]}
+              style={[
+                styles.pillBtn,
+                { backgroundColor: colors.accent, borderColor: colors.accent },
+              ]}
             >
-              <Text style={[typography.caption, { color: '#FFFFFF' }]}>{saving ? 'Saving…' : 'Save'}</Text>
+              <Text style={[typography.caption, { color: '#FFFFFF' }]}>
+                {saving ? 'Saving…' : 'Save'}
+              </Text>
             </Pressable>
           </View>
         </View>
 
-        <View style={[styles.canvasWrap, { borderRadius: radius.card, borderColor: colors.border }]}>
+        <View
+          style={[styles.canvasWrap, { borderRadius: radius.card, borderColor: colors.border }]}
+        >
           <SkiaCollageCanvas
             params={params}
             photoUris={photoUris}
@@ -211,7 +240,11 @@ export default function CollageMakerScreen() {
         <ScrollView style={styles.controls} contentContainerStyle={{ gap: space[3] }}>
           <View style={{ gap: space[1] }}>
             <Text style={[typography.caption, { color: colors.textSecondary }]}>LAYOUT</Text>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space[2] }}>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={{ gap: space[2] }}
+            >
               {COLLAGE_LAYOUTS.map((layout) => (
                 <Pressable
                   key={layout.id}
@@ -220,7 +253,8 @@ export default function CollageMakerScreen() {
                     styles.pillBtn,
                     {
                       borderColor: params.layoutId === layout.id ? colors.accent : colors.border,
-                      backgroundColor: params.layoutId === layout.id ? colors.accent : colors.surface,
+                      backgroundColor:
+                        params.layoutId === layout.id ? colors.accent : colors.surface,
                     },
                   ]}
                 >
@@ -249,15 +283,20 @@ export default function CollageMakerScreen() {
                   style={[
                     styles.pillBtn,
                     {
-                      borderColor: selectedSlotIndex === slot.slotIndex ? colors.accent : colors.border,
-                      backgroundColor: selectedSlotIndex === slot.slotIndex ? colors.accent : colors.surface,
+                      borderColor:
+                        selectedSlotIndex === slot.slotIndex ? colors.accent : colors.border,
+                      backgroundColor:
+                        selectedSlotIndex === slot.slotIndex ? colors.accent : colors.surface,
                     },
                   ]}
                 >
                   <Text
                     style={[
                       typography.caption,
-                      { color: selectedSlotIndex === slot.slotIndex ? '#FFFFFF' : colors.textPrimary },
+                      {
+                        color:
+                          selectedSlotIndex === slot.slotIndex ? '#FFFFFF' : colors.textPrimary,
+                      },
                     ]}
                   >
                     Slot {slot.slotIndex + 1}
@@ -266,7 +305,10 @@ export default function CollageMakerScreen() {
               ))}
               <Pressable
                 onPress={handlePickFromGallery}
-                style={[styles.pillBtn, { borderColor: colors.accent, backgroundColor: colors.accent }]}
+                style={[
+                  styles.pillBtn,
+                  { borderColor: colors.accent, backgroundColor: colors.accent },
+                ]}
               >
                 <Text style={[typography.caption, { color: colors.accentContrast }]}>
                   + Add Image
@@ -274,19 +316,28 @@ export default function CollageMakerScreen() {
               </Pressable>
               <Pressable
                 onPress={handleSwapWithNext}
-                style={[styles.pillBtn, { borderColor: colors.border, backgroundColor: colors.surface }]}
+                style={[
+                  styles.pillBtn,
+                  { borderColor: colors.border, backgroundColor: colors.surface },
+                ]}
               >
                 <Text style={[typography.caption, { color: colors.textPrimary }]}>Swap Next</Text>
               </Pressable>
               <Pressable
                 onPress={() => handleAdjustSlot({ scaleDelta: 0.2 })}
-                style={[styles.pillBtn, { borderColor: colors.border, backgroundColor: colors.surface }]}
+                style={[
+                  styles.pillBtn,
+                  { borderColor: colors.border, backgroundColor: colors.surface },
+                ]}
               >
                 <Text style={[typography.caption, { color: colors.textPrimary }]}>Zoom +</Text>
               </Pressable>
               <Pressable
                 onPress={() => handleAdjustSlot({ scaleDelta: -0.2 })}
-                style={[styles.pillBtn, { borderColor: colors.border, backgroundColor: colors.surface }]}
+                style={[
+                  styles.pillBtn,
+                  { borderColor: colors.border, backgroundColor: colors.surface },
+                ]}
               >
                 <Text style={[typography.caption, { color: colors.textPrimary }]}>Zoom -</Text>
               </Pressable>
@@ -299,26 +350,46 @@ export default function CollageMakerScreen() {
             </Text>
             <View style={[styles.row, { gap: space[2] }]}>
               <Pressable
-                onPress={() => updateParams({ ...params, spacing: Math.max(0, params.spacing - 4) })}
-                style={[styles.pillBtn, { borderColor: colors.border, backgroundColor: colors.surface }]}
+                onPress={() =>
+                  updateParams({ ...params, spacing: Math.max(0, params.spacing - 4) })
+                }
+                style={[
+                  styles.pillBtn,
+                  { borderColor: colors.border, backgroundColor: colors.surface },
+                ]}
               >
                 <Text style={[typography.caption, { color: colors.textPrimary }]}>Spacing -</Text>
               </Pressable>
               <Pressable
-                onPress={() => updateParams({ ...params, spacing: Math.min(32, params.spacing + 4) })}
-                style={[styles.pillBtn, { borderColor: colors.border, backgroundColor: colors.surface }]}
+                onPress={() =>
+                  updateParams({ ...params, spacing: Math.min(32, params.spacing + 4) })
+                }
+                style={[
+                  styles.pillBtn,
+                  { borderColor: colors.border, backgroundColor: colors.surface },
+                ]}
               >
                 <Text style={[typography.caption, { color: colors.textPrimary }]}>Spacing +</Text>
               </Pressable>
               <Pressable
-                onPress={() => updateParams({ ...params, borderWidth: Math.max(0, params.borderWidth - 4) })}
-                style={[styles.pillBtn, { borderColor: colors.border, backgroundColor: colors.surface }]}
+                onPress={() =>
+                  updateParams({ ...params, borderWidth: Math.max(0, params.borderWidth - 4) })
+                }
+                style={[
+                  styles.pillBtn,
+                  { borderColor: colors.border, backgroundColor: colors.surface },
+                ]}
               >
                 <Text style={[typography.caption, { color: colors.textPrimary }]}>Border -</Text>
               </Pressable>
               <Pressable
-                onPress={() => updateParams({ ...params, borderWidth: Math.min(24, params.borderWidth + 4) })}
-                style={[styles.pillBtn, { borderColor: colors.border, backgroundColor: colors.surface }]}
+                onPress={() =>
+                  updateParams({ ...params, borderWidth: Math.min(24, params.borderWidth + 4) })
+                }
+                style={[
+                  styles.pillBtn,
+                  { borderColor: colors.border, backgroundColor: colors.surface },
+                ]}
               >
                 <Text style={[typography.caption, { color: colors.textPrimary }]}>Border +</Text>
               </Pressable>
@@ -348,12 +419,19 @@ export default function CollageMakerScreen() {
             <Text style={[typography.caption, { color: colors.textSecondary }]}>
               ASSIGN PHOTO TO SLOT {selectedSlotIndex + 1} ({availablePhotos.length} available)
             </Text>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space[2] }}>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={{ gap: space[2] }}
+            >
               {availablePhotos.map((p) => (
                 <Pressable
                   key={p.id}
                   onPress={() => handleAssignPhoto(p.id)}
-                  style={[styles.pillBtn, { borderColor: colors.border, backgroundColor: colors.surface }]}
+                  style={[
+                    styles.pillBtn,
+                    { borderColor: colors.border, backgroundColor: colors.surface },
+                  ]}
                 >
                   <Text style={[typography.caption, { color: colors.textPrimary }]}>
                     {p.assignedLocalDate}

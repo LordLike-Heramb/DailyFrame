@@ -105,7 +105,10 @@ export default function PhotoEditorScreen() {
     updateParams({ aspectRatio: preset, cropRect });
   }
 
-  function handleStepAdjust(key: 'brightness' | 'contrast' | 'saturation' | 'filterIntensity', delta: number) {
+  function handleStepAdjust(
+    key: 'brightness' | 'contrast' | 'saturation' | 'filterIntensity',
+    delta: number,
+  ) {
     const current = params[key];
     const next = Math.round((current + delta) * 100) / 100;
     updateParams({ [key]: next });
@@ -157,14 +160,20 @@ export default function PhotoEditorScreen() {
             <Pressable
               disabled={!canUndo(history)}
               onPress={() => setHistory(undoHistory)}
-              style={[styles.pillBtn, { opacity: canUndo(history) ? 1 : 0.4, borderColor: colors.border }]}
+              style={[
+                styles.pillBtn,
+                { opacity: canUndo(history) ? 1 : 0.4, borderColor: colors.border },
+              ]}
             >
               <Text style={[typography.caption, { color: colors.textPrimary }]}>Undo</Text>
             </Pressable>
             <Pressable
               disabled={!canRedo(history)}
               onPress={() => setHistory(redoHistory)}
-              style={[styles.pillBtn, { opacity: canRedo(history) ? 1 : 0.4, borderColor: colors.border }]}
+              style={[
+                styles.pillBtn,
+                { opacity: canRedo(history) ? 1 : 0.4, borderColor: colors.border },
+              ]}
             >
               <Text style={[typography.caption, { color: colors.textPrimary }]}>Redo</Text>
             </Pressable>
@@ -177,9 +186,14 @@ export default function PhotoEditorScreen() {
             <Pressable
               disabled={saving}
               onPress={() => void handleSave()}
-              style={[styles.pillBtn, { backgroundColor: colors.accent, borderColor: colors.accent }]}
+              style={[
+                styles.pillBtn,
+                { backgroundColor: colors.accent, borderColor: colors.accent },
+              ]}
             >
-              <Text style={[typography.caption, { color: '#FFFFFF' }]}>{saving ? 'Saving…' : 'Save'}</Text>
+              <Text style={[typography.caption, { color: '#FFFFFF' }]}>
+                {saving ? 'Saving…' : 'Save'}
+              </Text>
             </Pressable>
           </View>
         </View>
@@ -206,7 +220,10 @@ export default function PhotoEditorScreen() {
           <Pressable
             onPressIn={() => setShowOriginal(true)}
             onPressOut={() => setShowOriginal(false)}
-            style={[styles.compareBadge, { backgroundColor: colors.surface, borderColor: colors.border }]}
+            style={[
+              styles.compareBadge,
+              { backgroundColor: colors.surface, borderColor: colors.border },
+            ]}
           >
             <Text style={[typography.caption, { color: colors.textPrimary }]}>
               {showOriginal ? 'Original' : 'Hold to Compare'}
@@ -249,7 +266,10 @@ export default function PhotoEditorScreen() {
                 </Text>
                 <Pressable
                   onPress={handleRotate}
-                  style={[styles.pillBtn, { borderColor: colors.border, backgroundColor: colors.surface }]}
+                  style={[
+                    styles.pillBtn,
+                    { borderColor: colors.border, backgroundColor: colors.surface },
+                  ]}
                 >
                   <Text style={[typography.button, { color: colors.textPrimary }]}>Rotate 90°</Text>
                 </Pressable>
@@ -263,7 +283,8 @@ export default function PhotoEditorScreen() {
                       styles.pillBtn,
                       {
                         borderColor: params.aspectRatio === ratio ? colors.accent : colors.border,
-                        backgroundColor: params.aspectRatio === ratio ? colors.accent : colors.surface,
+                        backgroundColor:
+                          params.aspectRatio === ratio ? colors.accent : colors.surface,
                       },
                     ]}
                   >
@@ -297,13 +318,19 @@ export default function PhotoEditorScreen() {
                   <View style={[styles.row, { gap: space[2] }]}>
                     <Pressable
                       onPress={() => handleStepAdjust(item.key, -item.step)}
-                      style={[styles.pillBtn, { borderColor: colors.border, backgroundColor: colors.surface }]}
+                      style={[
+                        styles.pillBtn,
+                        { borderColor: colors.border, backgroundColor: colors.surface },
+                      ]}
                     >
                       <Text style={[typography.button, { color: colors.textPrimary }]}>-</Text>
                     </Pressable>
                     <Pressable
                       onPress={() => handleStepAdjust(item.key, item.step)}
-                      style={[styles.pillBtn, { borderColor: colors.border, backgroundColor: colors.surface }]}
+                      style={[
+                        styles.pillBtn,
+                        { borderColor: colors.border, backgroundColor: colors.surface },
+                      ]}
                     >
                       <Text style={[typography.button, { color: colors.textPrimary }]}>+</Text>
                     </Pressable>
@@ -323,15 +350,19 @@ export default function PhotoEditorScreen() {
                     style={[
                       styles.pillBtn,
                       {
-                        borderColor: params.filterPreset === preset.id ? colors.accent : colors.border,
-                        backgroundColor: params.filterPreset === preset.id ? colors.accent : colors.surface,
+                        borderColor:
+                          params.filterPreset === preset.id ? colors.accent : colors.border,
+                        backgroundColor:
+                          params.filterPreset === preset.id ? colors.accent : colors.surface,
                       },
                     ]}
                   >
                     <Text
                       style={[
                         typography.caption,
-                        { color: params.filterPreset === preset.id ? '#FFFFFF' : colors.textPrimary },
+                        {
+                          color: params.filterPreset === preset.id ? '#FFFFFF' : colors.textPrimary,
+                        },
                       ]}
                     >
                       {preset.label}
@@ -347,13 +378,19 @@ export default function PhotoEditorScreen() {
                   <View style={[styles.row, { gap: space[2] }]}>
                     <Pressable
                       onPress={() => handleStepAdjust('filterIntensity', -0.1)}
-                      style={[styles.pillBtn, { borderColor: colors.border, backgroundColor: colors.surface }]}
+                      style={[
+                        styles.pillBtn,
+                        { borderColor: colors.border, backgroundColor: colors.surface },
+                      ]}
                     >
                       <Text style={[typography.button, { color: colors.textPrimary }]}>-</Text>
                     </Pressable>
                     <Pressable
                       onPress={() => handleStepAdjust('filterIntensity', 0.1)}
-                      style={[styles.pillBtn, { borderColor: colors.border, backgroundColor: colors.surface }]}
+                      style={[
+                        styles.pillBtn,
+                        { borderColor: colors.border, backgroundColor: colors.surface },
+                      ]}
                     >
                       <Text style={[typography.button, { color: colors.textPrimary }]}>+</Text>
                     </Pressable>

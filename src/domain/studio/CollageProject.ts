@@ -2,12 +2,7 @@ import type { MediaAssetId, PhotoId } from '../value-objects/Id';
 import { validateCropRect, type NormalizedCropRect } from './EditProject';
 
 export type CollageLayoutId =
-  | 'grid-2-h'
-  | 'grid-2-v'
-  | 'grid-3-left'
-  | 'grid-3-top'
-  | 'grid-4'
-  | 'grid-6';
+  'grid-2-h' | 'grid-2-v' | 'grid-3-left' | 'grid-3-top' | 'grid-4' | 'grid-6';
 
 export type CollageAspectRatio = '1:1' | '4:5' | '16:9' | '3:4';
 

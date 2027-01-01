@@ -1,4 +1,9 @@
-import type { AspectRatioPreset, EditParameters, FilterPresetId, NormalizedCropRect } from './EditProject';
+import type {
+  AspectRatioPreset,
+  EditParameters,
+  FilterPresetId,
+  NormalizedCropRect,
+} from './EditProject';
 
 export interface FilterPresetDefinition {
   readonly id: FilterPresetId;
@@ -7,10 +12,7 @@ export interface FilterPresetDefinition {
 }
 
 const IDENTITY_MATRIX: readonly number[] = [
-  1, 0, 0, 0, 0,
-  0, 1, 0, 0, 0,
-  0, 0, 1, 0, 0,
-  0, 0, 0, 1, 0,
+  1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0,
 ];
 
 export const FILTER_PRESETS: readonly FilterPresetDefinition[] = [
@@ -18,51 +20,33 @@ export const FILTER_PRESETS: readonly FilterPresetDefinition[] = [
   {
     id: 'warm',
     label: 'Warm',
-    matrix: [
-      1.12, 0, 0, 0, 0.04,
-      0, 1.03, 0, 0, 0.01,
-      0, 0, 0.88, 0, -0.02,
-      0, 0, 0, 1, 0,
-    ],
+    matrix: [1.12, 0, 0, 0, 0.04, 0, 1.03, 0, 0, 0.01, 0, 0, 0.88, 0, -0.02, 0, 0, 0, 1, 0],
   },
   {
     id: 'cool',
     label: 'Cool',
-    matrix: [
-      0.9, 0, 0, 0, -0.02,
-      0, 1.0, 0, 0, 0.01,
-      0, 0, 1.14, 0, 0.04,
-      0, 0, 0, 1, 0,
-    ],
+    matrix: [0.9, 0, 0, 0, -0.02, 0, 1.0, 0, 0, 0.01, 0, 0, 1.14, 0, 0.04, 0, 0, 0, 1, 0],
   },
   {
     id: 'mono',
     label: 'Mono',
     matrix: [
-      0.299, 0.587, 0.114, 0, 0,
-      0.299, 0.587, 0.114, 0, 0,
-      0.299, 0.587, 0.114, 0, 0,
-      0, 0, 0, 1, 0,
+      0.299, 0.587, 0.114, 0, 0, 0.299, 0.587, 0.114, 0, 0, 0.299, 0.587, 0.114, 0, 0, 0, 0, 0, 1,
+      0,
     ],
   },
   {
     id: 'vivid',
     label: 'Vivid',
     matrix: [
-      1.22, -0.1, -0.05, 0, 0,
-      -0.05, 1.22, -0.05, 0, 0,
-      -0.05, -0.1, 1.22, 0, 0,
-      0, 0, 0, 1, 0,
+      1.22, -0.1, -0.05, 0, 0, -0.05, 1.22, -0.05, 0, 0, -0.05, -0.1, 1.22, 0, 0, 0, 0, 0, 1, 0,
     ],
   },
   {
     id: 'fade',
     label: 'Fade',
     matrix: [
-      0.9, 0.05, 0.05, 0, 0.06,
-      0.05, 0.9, 0.05, 0, 0.06,
-      0.05, 0.05, 0.9, 0, 0.08,
-      0, 0, 0, 1, 0,
+      0.9, 0.05, 0.05, 0, 0.06, 0.05, 0.9, 0.05, 0, 0.06, 0.05, 0.05, 0.9, 0, 0.08, 0, 0, 0, 1, 0,
     ],
   },
 ];
@@ -84,7 +68,11 @@ function multiplyColorMatrices(a: readonly number[], b: readonly number[]): numb
   return result;
 }
 
-function interpolateMatrix(base: readonly number[], target: readonly number[], t: number): number[] {
+function interpolateMatrix(
+  base: readonly number[],
+  target: readonly number[],
+  t: number,
+): number[] {
   const clamped = Math.min(1, Math.max(0, t));
   return base.map((v, i) => v + ((target[i] ?? v) - v) * clamped);
 }
@@ -92,25 +80,20 @@ function interpolateMatrix(base: readonly number[], target: readonly number[], t
 /**
  * Builds a 4x5 Skia-compatible color matrix from EditParameters.
  */
-export function buildColorMatrix(params: Pick<EditParameters, 'brightness' | 'contrast' | 'saturation' | 'filterPreset' | 'filterIntensity'>): number[] {
+export function buildColorMatrix(
+  params: Pick<
+    EditParameters,
+    'brightness' | 'contrast' | 'saturation' | 'filterPreset' | 'filterIntensity'
+  >,
+): number[] {
   // 1. Brightness (-1..1 -> offset)
   const b = params.brightness;
-  const brightnessMatrix = [
-    1, 0, 0, 0, b,
-    0, 1, 0, 0, b,
-    0, 0, 1, 0, b,
-    0, 0, 0, 1, 0,
-  ];
+  const brightnessMatrix = [1, 0, 0, 0, b, 0, 1, 0, 0, b, 0, 0, 1, 0, b, 0, 0, 0, 1, 0];
 
   // 2. Contrast (0..2)
   const c = params.contrast;
   const t = 0.5 * (1 - c);
-  const contrastMatrix = [
-    c, 0, 0, 0, t,
-    0, c, 0, 0, t,
-    0, 0, c, 0, t,
-    0, 0, 0, 1, 0,
-  ];
+  const contrastMatrix = [c, 0, 0, 0, t, 0, c, 0, 0, t, 0, 0, c, 0, t, 0, 0, 0, 1, 0];
 
   // 3. Saturation (0..2)
   const s = params.saturation;
@@ -119,10 +102,26 @@ export function buildColorMatrix(params: Pick<EditParameters, 'brightness' | 'co
   const g = 0.7152 * invS;
   const bl = 0.0722 * invS;
   const saturationMatrix = [
-    r + s, g, bl, 0, 0,
-    r, g + s, bl, 0, 0,
-    r, g, bl + s, 0, 0,
-    0, 0, 0, 1, 0,
+    r + s,
+    g,
+    bl,
+    0,
+    0,
+    r,
+    g + s,
+    bl,
+    0,
+    0,
+    r,
+    g,
+    bl + s,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
   ];
 
   let combined = multiplyColorMatrices(contrastMatrix, brightnessMatrix);

@@ -126,9 +126,7 @@ export default function StudioScreen() {
                 },
               ]}
             >
-              <Text style={[typography.button, { color: '#FFFFFF' }]}>
-                New Chronological Video
-              </Text>
+              <Text style={[typography.button, { color: '#FFFFFF' }]}>New Chronological Video</Text>
             </Pressable>
             <Pressable
               onPress={() => router.push('/studio/video?mode=highlight')}

@@ -57,12 +57,7 @@ interface SkiaCollageCanvasProps {
   readonly height: number;
 }
 
-export function SkiaCollageCanvas({
-  params,
-  photoUris,
-  width,
-  height,
-}: SkiaCollageCanvasProps) {
+export function SkiaCollageCanvas({ params, photoUris, width, height }: SkiaCollageCanvasProps) {
   const slotRects = computeCollageSlotRects(
     params.layoutId,
     width,

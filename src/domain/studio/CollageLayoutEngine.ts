@@ -143,9 +143,7 @@ export function replaceSlotPhoto(
   photoId: PhotoId | null,
 ): CollageSlot[] {
   return slots.map((slot) =>
-    slot.slotIndex === slotIndex
-      ? { ...slot, photoId, offsetX: 0, offsetY: 0, scale: 1 }
-      : slot,
+    slot.slotIndex === slotIndex ? { ...slot, photoId, offsetX: 0, offsetY: 0, scale: 1 } : slot,
   );
 }
 

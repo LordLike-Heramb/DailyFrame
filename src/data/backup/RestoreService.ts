@@ -105,10 +105,7 @@ export class RestoreService {
 
       const inspection = await this.inspectBackup(archivePath);
       if (!inspection.compatibility.compatible) {
-        throw new PersistenceError(
-          'VALIDATION_ERROR',
-          inspection.compatibility.errors.join(' '),
-        );
+        throw new PersistenceError('VALIDATION_ERROR', inspection.compatibility.errors.join(' '));
       }
       if (!inspection.hasSufficientStorage) {
         throw new PersistenceError(
@@ -158,7 +155,9 @@ export class RestoreService {
         },
       );
 
-      const snapshotRaw = await this.mover.readText(`${stagingDir}/${inspection.manifest.database.path}`);
+      const snapshotRaw = await this.mover.readText(
+        `${stagingDir}/${inspection.manifest.database.path}`,
+      );
       const snapshot = JSON.parse(snapshotRaw) as DatabaseSnapshot;
 
       const stagedMediaPaths = new Set(inspection.manifest.media.map((m) => m.relativePath));

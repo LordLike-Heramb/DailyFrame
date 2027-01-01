@@ -130,7 +130,12 @@ export class VideoProjectRepository {
 
   async setItems(
     videoProjectId: string,
-    items: readonly { readonly photoId: PhotoId; readonly durationMs: number; readonly excluded?: boolean; readonly captionOverride?: string | null }[],
+    items: readonly {
+      readonly photoId: PhotoId;
+      readonly durationMs: number;
+      readonly excluded?: boolean;
+      readonly captionOverride?: string | null;
+    }[],
   ): Promise<VideoProjectItem[]> {
     await this.db.withTransactionAsync(async () => {
       await this.db.runAsync('DELETE FROM video_project_items WHERE video_project_id = ?;', [
