@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 
+import { Text, View } from 'react-native';
 import { initializeDatabase } from './database/client';
 import { CollectionRepository } from './database/repositories/CollectionRepository';
 import { PhotoRepository } from './database/repositories/PhotoRepository';
@@ -78,8 +79,16 @@ export function PersistenceProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
+  // A database that cannot open must say so, not leave the screens empty.
   if (initError && !value) {
-    // Still render children; screens can check initError via fallback or we can provide a minimal context
+    return (
+      <View style={{ flex: 1, justifyContent: 'center', padding: 24, backgroundColor: '#111315' }}>
+        <Text selectable style={{ color: '#fff' }}>
+          DailyFrame could not open its storage.{'\n\n'}
+          {initError}
+        </Text>
+      </View>
+    );
   }
 
   return (
